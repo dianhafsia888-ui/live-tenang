@@ -1,0 +1,3807 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Ruang Tenang &amp; Doa — Studio Aman v5 (GitHub)</title>
+<style>
+  :root {
+    --gold: #f6e3a6;
+    --gold-dim: rgba(246, 227, 166, 0.36);
+    --gold-soft: rgba(246, 227, 166, 0.14);
+    --ink: #f8fafc;
+    --muted: #dbe4f3;
+    --sub: #9fb0c9;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --dim: 0.42;
+    --motion-duration: 30s;
+    --safe-top: 11%;
+    --safe-bottom: 24%;
+    --safe-right: 6%;
+    --font-scale: 1;
+    --text-shadow: 0 2px 6px rgba(0, 0, 0, 0.96), 0 0 18px rgba(4, 8, 18, 0.90);
+    --panel-bg: #0c1322;
+    --panel-surface: #131d33;
+    --panel-border: rgba(246, 227, 166, 0.32);
+    --btn-bg: #1b2844;
+    --btn-hover: #273960;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #050811;
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+
+  .viewport {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #050811;
+  }
+
+  .stage {
+    position: relative;
+    height: 100vh;
+    width: calc(100vh * 9 / 16);
+    max-width: 100vw;
+    max-height: calc(100vw * 16 / 9);
+    overflow: hidden;
+    background: #081022;
+  }
+
+  /* Latar belakang + gerak aman tanpa celah hitam */
+  .bg {
+    position: absolute;
+    inset: -7%;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: 1;
+    transform: scale(1.04) translate3d(0, 0, 0);
+    will-change: transform;
+  }
+  .bg.motion-kenburns {
+    animation: motionKenBurns var(--motion-duration) ease-in-out infinite alternate;
+  }
+  .bg.motion-pan {
+    animation: motionPan var(--motion-duration) ease-in-out infinite alternate;
+  }
+  .bg.motion-static {
+    animation: none;
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  .bg.paused {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes motionKenBurns {
+    0%   { transform: scale(1.00) translate3d(-1.0%, -0.6%, 0); }
+    100% { transform: scale(1.07) translate3d(1.0%, 0.7%, 0); }
+  }
+  @keyframes motionPan {
+    0%   { transform: scale(1.06) translate3d(-3.2%, 0, 0); }
+    100% { transform: scale(1.06) translate3d(3.2%, 0, 0); }
+  }
+
+  /* Cahaya lentera & bulan menempel di dalam .bg agar ikut bergerak presisi */
+  .glow-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.4s ease;
+  }
+  .stage.no-glow .glow-layer { opacity: 0; }
+  .stage.paused .glow { animation-play-state: paused; }
+
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  /* Koordinat presisi sesuai bg.jpg (bulan 76.4%,21.4% | lentera gantung 23.8%,28.3% | lentera bawah 14.1%,87.1% & 85%,86% | kubah 68.5%,58.3%) */
+  .glow-moon {
+    left: 76.4%; top: 21.4%;
+    width: 34%; aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(255, 248, 220, 0.24) 0%, rgba(190, 214, 255, 0.08) 42%, transparent 72%);
+    animation: breatheMoon 7s ease-in-out infinite alternate;
+  }
+  .glow-lantern-top {
+    left: 23.8%; top: 28.3%;
+    width: 30%; aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(255, 198, 92, 0.36) 0%, rgba(255, 152, 56, 0.14) 40%, transparent 72%);
+    animation: flickerWarm 4.6s ease-in-out infinite;
+  }
+  .glow-lantern-bl {
+    left: 14.1%; top: 87.1%;
+    width: 28%; aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(255, 196, 88, 0.32) 0%, rgba(255, 146, 52, 0.12) 45%, transparent 72%);
+    animation: flickerWarm 5.4s ease-in-out infinite reverse;
+  }
+  .glow-lantern-br {
+    left: 85.0%; top: 86.0%;
+    width: 18%; aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(255, 198, 92, 0.26) 0%, transparent 70%);
+    animation: flickerWarm 6.1s ease-in-out infinite;
+  }
+  .glow-dome {
+    left: 68.5%; top: 58.3%;
+    width: 44%; aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(255, 220, 146, 0.14) 0%, transparent 68%);
+    animation: breatheMoon 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes flickerWarm {
+    0%   { opacity: 0.58; }
+    24%  { opacity: 0.88; }
+    48%  { opacity: 0.66; }
+    72%  { opacity: 1.00; }
+    100% { opacity: 0.62; }
+  }
+  @keyframes breatheMoon {
+    0%   { opacity: 0.50; }
+    100% { opacity: 0.96; }
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(4, 8, 18, calc(var(--dim) + 0.24)) 0%,
+        rgba(4, 8, 18, calc(var(--dim) * 0.62)) 26%,
+        rgba(4, 8, 18, calc(var(--dim) * 0.45)) 56%,
+        rgba(4, 8, 18, calc(var(--dim) * 0.30)) 76%,
+        rgba(4, 8, 18, calc(var(--dim) + 0.22)) 100%
+      );
+  }
+
+  canvas#fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .stage.fx-front canvas#fx {
+    z-index: 5;
+    opacity: 0.78;
+  }
+
+  .content {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    height: 100%;
+    padding: var(--safe-top) max(5.5%, var(--safe-right)) var(--safe-bottom) 5.5%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: clamp(8px, 1.3vh, 14px);
+  }
+
+  .top {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(5px, 0.9vh, 10px);
+    flex-shrink: 0;
+  }
+
+  .status-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    color: var(--gold);
+    font-size: calc(clamp(10px, 1.25vh, 14px) * var(--font-scale));
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    text-shadow: var(--text-shadow);
+    border-radius: 999px;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+    animation: pulseDot 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .stage.paused .live-dot {
+    background: var(--warn);
+    box-shadow: none;
+    animation: none;
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.42; }
+  }
+
+  .clock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: calc(clamp(10px, 1.2vh, 13px) * var(--font-scale));
+    color: var(--muted);
+    font-weight: 600;
+    text-shadow: var(--text-shadow);
+    border-radius: 999px;
+  }
+  .clock-badge.hidden { display: none; }
+
+  .hijri-line {
+    font-size: calc(clamp(10px, 1.15vh, 13px) * var(--font-scale));
+    color: var(--muted);
+    text-shadow: var(--text-shadow);
+    opacity: 0.92;
+  }
+  .hijri-line.hidden { display: none; }
+
+  .eq {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+    padding: 0 2px;
+  }
+  .eq.active { display: inline-flex; }
+  .eq span {
+    width: 2px;
+    height: 3px;
+    background: var(--gold);
+    border-radius: 1px;
+    transition: height 0.08s linear;
+  }
+
+  h1 {
+    font-size: calc(clamp(22px, 3.6vh, 44px) * var(--font-scale));
+    line-height: 1.16;
+    font-weight: 700;
+    text-shadow: var(--text-shadow);
+    white-space: pre-line;
+    letter-spacing: 0.2px;
+  }
+
+  .lead {
+    max-width: 96%;
+    font-size: calc(clamp(11.5px, 1.55vh, 18px) * var(--font-scale));
+    line-height: 1.38;
+    color: var(--muted);
+    text-shadow: var(--text-shadow);
+  }
+
+  /* Slot fleksibel untuk menempatkan kartu (Atas / Tengah / Bawah) */
+  .card-slot {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    padding-top: clamp(6px, 2vh, 22px);
+    min-height: 0;
+  }
+  .stage.pos-center .card-slot { justify-content: center; padding-top: 0; }
+  .stage.pos-bottom .card-slot { justify-content: flex-end; padding-top: 0; padding-bottom: 6px; }
+
+  .card {
+    position: relative;
+    width: 100%;
+    padding: 10px 8px 12px;
+    border-radius: 14px;
+    transition: opacity 0.24s ease, transform 0.24s ease;
+    opacity: 1;
+    overflow: hidden;
+  }
+  .card.swapping {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: calc(clamp(14px, 1.95vh, 23px) * var(--font-scale));
+    color: var(--gold);
+    font-weight: 700;
+    text-shadow: var(--text-shadow);
+  }
+
+  .tag-live {
+    font-size: calc(clamp(9px, 1.05vh, 12px) * var(--font-scale));
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(246, 227, 166, 0.22);
+    color: var(--gold);
+    border: 1px solid var(--gold-dim);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    display: none;
+  }
+  .tag-live.show { display: inline-block; }
+
+  .card-arabic {
+    display: none;
+    direction: rtl;
+    unicode-bidi: isolate;
+    font-family: 'Traditional Arabic', 'Amiri', 'Scheherazade New', 'Times New Roman', serif;
+    font-size: calc(clamp(20px, 2.9vh, 36px) * var(--font-scale));
+    line-height: 1.55;
+    color: var(--gold);
+    margin-bottom: 8px;
+    text-shadow: var(--text-shadow);
+    padding: 0 4px;
+  }
+  .card-arabic.show { display: block; }
+
+  .card-list {
+    list-style: none;
+    display: grid;
+    gap: clamp(6px, 0.9vh, 11px);
+    font-size: calc(clamp(12.5px, 1.72vh, 20px) * var(--font-scale));
+    line-height: 1.38;
+    text-shadow: var(--text-shadow);
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .spotlight-bar-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.14);
+    display: none;
+  }
+  .spotlight-bar-wrap.show { display: block; }
+  .spotlight-bar {
+    height: 100%;
+    width: 100%;
+    background: var(--gold);
+    transform-origin: left center;
+    transition: width 0.25s linear;
+  }
+
+  .footer {
+    width: 100%;
+    flex-shrink: 0;
+    padding: 5px 10px;
+    color: var(--gold);
+    font-size: calc(clamp(11px, 1.48vh, 18px) * var(--font-scale));
+    font-weight: 600;
+    text-shadow: var(--text-shadow);
+    border-radius: 10px;
+    transition: opacity 0.24s ease;
+    opacity: 1;
+  }
+  .footer.swapping { opacity: 0; }
+
+  /* Gaya Kotak Kartu: none / translucent / solid */
+  .stage.box-translucent .pill,
+  .stage.box-translucent .clock-badge {
+    background: rgba(6, 11, 24, 0.72);
+    border: 1px solid var(--gold-dim);
+    text-shadow: none;
+  }
+  .stage.box-translucent .card {
+    background: rgba(7, 13, 27, 0.76);
+    border: 1px solid var(--gold-dim);
+    padding: 14px 16px 16px;
+  }
+  .stage.box-translucent .footer {
+    background: rgba(6, 11, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 8px 12px;
+    text-shadow: none;
+  }
+
+  .stage.box-solid .pill,
+  .stage.box-solid .clock-badge {
+    background: #0b1326;
+    border: 1px solid var(--gold-dim);
+    text-shadow: none;
+  }
+  .stage.box-solid .card {
+    background: rgba(10, 17, 34, 0.92);
+    border: 1px solid var(--gold-dim);
+    padding: 14px 16px 16px;
+  }
+  .stage.box-solid .footer {
+    background: #0b1326;
+    border: 1px solid var(--gold-dim);
+    padding: 8px 12px;
+    text-shadow: none;
+  }
+
+  /* Panduan Simulasi UI TikTok LIVE (hanya untuk kalibrasi posisi, hilang saat Live) */
+  .safe-guide {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    display: none;
+  }
+  .stage.show-guide .safe-guide { display: block; }
+  .sg-box {
+    position: absolute;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px dashed rgba(248, 113, 113, 0.75);
+    color: #fecaca;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px;
+    text-shadow: 0 1px 2px #000;
+  }
+  .sg-top { top: 0; left: 0; right: 0; height: 10.5%; }
+  .sg-right { right: 0; bottom: 26%; width: 14%; height: 42%; }
+  .sg-bottom { bottom: 0; left: 0; right: 0; height: 24%; }
+
+  /* Mode ringan (RAM 4 GB): tanpa shadow berat */
+  .stage.lite-mode {
+    --text-shadow: 0 2px 3px rgba(0, 0, 0, 0.95);
+  }
+  .stage.lite-mode .live-dot { box-shadow: none; animation: none; }
+
+  /* Kontrol Studio (di luar kanvasCapture bila Mode Live aktif) */
+  .fab {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 40;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    max-width: calc(100vw - 24px);
+  }
+  .fab.hidden, .drawer.hidden { display: none !important; }
+
+  button, label.btn, select, input, textarea {
+    font-family: inherit;
+    font-size: 12px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--btn-bg);
+    color: var(--ink);
+  }
+  button, label.btn {
+    padding: 6px 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  button:hover, label.btn:hover { background: var(--btn-hover); }
+  button.primary { background: #2c4170; border-color: var(--gold-dim); color: var(--gold); }
+  button.primary:hover { background: #37518b; }
+  button.danger { background: #471d24; border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+  button.danger:hover { background: #612630; }
+  button.active-tab { background: var(--gold); color: #0b1222; border-color: var(--gold); }
+  button.active-toggle { background: #14532d; border-color: #4ade80; color: #bbf7d0; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input[type="file"] { display: none; }
+  input[type="checkbox"] { width: 15px; height: 15px; accent-color: #f6e3a6; cursor: pointer; }
+  input[type="range"] { width: 100%; accent-color: #f6e3a6; }
+
+  .drawer {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    width: 356px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 68px);
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .drawer-head {
+    background: #090e1a;
+    padding: 10px 12px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: grid;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .drawer-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .drawer h3 { font-size: 13px; color: var(--gold); }
+  .session-pill {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--panel-surface);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .tabs button {
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+
+  .drawer-body {
+    overflow-y: auto;
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .tab-pane { display: none; gap: 10px; }
+  .tab-pane.active { display: grid; }
+
+  .section-box {
+    background: var(--panel-surface);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9px;
+    padding: 10px;
+    display: grid;
+    gap: 7px;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.3px;
+  }
+
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row-between { display: flex; gap: 6px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .field { display: grid; gap: 4px; }
+  .field > span { font-size: 11px; color: var(--muted); }
+  label.check-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  input[type="text"], input[type="number"], textarea, select {
+    padding: 6px 8px;
+    width: 100%;
+    background: #0a101d;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  input[type="number"] { width: 76px; }
+  textarea { min-height: 76px; resize: vertical; line-height: 1.38; }
+  textarea.rtl-input {
+    direction: rtl;
+    font-family: 'Traditional Arabic', 'Amiri', 'Times New Roman', serif;
+    font-size: 17px;
+    min-height: 52px;
+  }
+
+  .status { font-size: 11px; color: var(--gold); min-height: 14px; line-height: 1.35; }
+  .status.ok { color: var(--ok); }
+  .status.warn { color: var(--warn); }
+  .status.err { color: var(--danger); }
+  .hint { font-size: 11px; color: var(--sub); line-height: 1.38; }
+
+  .queue-list {
+    display: grid;
+    gap: 5px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+  .queue-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    background: #0a101d;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+  .queue-text { flex: 1; min-width: 0; word-wrap: break-word; line-height: 1.3; }
+  .queue-text b { color: var(--gold); }
+  .queue-btns { display: flex; gap: 3px; flex-shrink: 0; }
+  .queue-btns button { padding: 3px 6px; font-size: 11px; }
+
+  .checklist {
+    list-style: none;
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.38;
+  }
+  .checklist li::before { content: '• '; color: var(--gold); }
+
+  /* Toast notifikasi kecil di luar stage bila mode kontrol aktif */
+  .toast {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 60;
+    background: #131d33;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+    font-size: 12px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+
+  button:disabled, input:disabled, select:disabled, textarea:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+  button.warn-btn {
+    background: #3d3012;
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+  }
+  button.warn-btn:hover { background: #524018; }
+
+  .slide-cards {
+    display: grid;
+    gap: 5px;
+    max-height: 168px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .slide-card-item {
+    width: 100%;
+    text-align: left;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 8px;
+    background: #0a101d;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: normal;
+    gap: 6px;
+  }
+  .slide-card-item:hover { background: #16223b; }
+  .slide-card-item.editing {
+    background: #1a2947;
+    border-color: var(--gold);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .slide-card-item.live-now {
+    border-left: 3px solid var(--ok);
+  }
+  .slide-card-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .slide-badges {
+    display: inline-flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .badge-tayang, .badge-edit {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+  .badge-tayang {
+    background: #14532d;
+    border: 1px solid #4ade80;
+    color: #bbf7d0;
+  }
+  .badge-edit {
+    background: #2c4170;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+  }
+
+  details.mini-details {
+    background: #0d1527;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  details.mini-details > summary {
+    padding: 7px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--gold);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.mini-details > summary::-webkit-details-marker { display: none; }
+  details.mini-details > summary::after { content: '▾'; font-size: 11px; color: var(--muted); }
+  details.mini-details[open] > summary::after { content: '▴'; }
+  details.mini-details[open] > summary {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .mini-details-body {
+    padding: 9px;
+    display: grid;
+    gap: 7px;
+  }
+  .preset-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .preset-grid button {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  .hidden-btn { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="stage box-solid pos-top" id="stage">
+      <div class="bg motion-kenburns" id="bg">
+        <div class="glow-layer" aria-hidden="true">
+          <div class="glow glow-moon"></div>
+          <div class="glow glow-lantern-top"></div>
+          <div class="glow glow-lantern-bl"></div>
+          <div class="glow glow-lantern-br"></div>
+          <div class="glow glow-dome"></div>
+        </div>
+      </div>
+
+      <div class="scrim"></div>
+      <canvas id="fx"></canvas>
+
+      <main class="content">
+        <header class="top">
+          <div class="status-strip">
+            <span class="pill">
+              <span class="live-dot" id="liveDot"></span>
+              <span id="pillOut">Teman Istirahat Malam</span>
+              <span class="eq" id="eqBars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </span>
+            </span>
+            <span class="clock-badge" id="clockOut">--:-- WIB</span>
+          </div>
+          <div class="hijri-line" id="hijriOut"></div>
+          <h1 id="titleOut">Ruang Tenang &amp;
+Doa Bersama</h1>
+          <p class="lead" id="leadOut">Mari sejenak menenangkan hati dan mendoakan kebaikan untuk kita semua.</p>
+        </header>
+
+        <div class="card-slot">
+          <section class="card" id="card">
+            <div class="card-head">
+              <h2 class="card-title" id="cardTitleOut"></h2>
+              <span class="tag-live" id="queueTag">SOROTAN DOA</span>
+            </div>
+            <p class="card-arabic" id="cardArabicOut" lang="ar"></p>
+            <ul class="card-list" id="cardListOut"></ul>
+            <div class="spotlight-bar-wrap" id="spotlightBarWrap">
+              <div class="spotlight-bar" id="spotlightBar"></div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="footer" id="footerOut">Tulis doa &amp; harapan baikmu di kolom komentar</footer>
+      </main>
+
+      <!-- Panduan simulasi area UI TikTok LIVE -->
+      <div class="safe-guide" aria-hidden="true">
+        <div class="sg-box sg-top">Area Header TikTok (Avatar, Nama, LIVE)</div>
+        <div class="sg-box sg-right">Ikon Like / Share</div>
+        <div class="sg-box sg-bottom">Area Komentar &amp; Kolom Input TikTok</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tombol Kontrol Cepat -->
+  <div class="fab hidden" id="fab">
+    <button type="button" class="primary" id="toggleDrawer">Studio</button>
+    <button type="button" id="prevBtn" title="Slide sebelumnya (←)">◀</button>
+    <button type="button" id="nextBtn" title="Slide berikutnya (→)">▶</button>
+    <button type="button" id="nextQueueBtn" title="Tayangkan antrean doa berikutnya (N)">Antrean (0)</button>
+    <button type="button" id="pauseBtn" title="Jeda/Lanjut (Space)">Pause</button>
+    <button type="button" id="guideQuickBtn" title="Tampilkan panduan area UI TikTok">Area UI</button>
+    <button type="button" id="hideAllBtn" title="Sembunyikan panel untuk siaran (H)">Mode Live (H)</button>
+  </div>
+
+  <!-- Panel Studio 4 Tab -->
+  <aside class="drawer hidden" id="drawer" aria-label="Panel Studio Siaran Aman">
+    <div class="drawer-head">
+      <div class="drawer-title-row">
+        <h3>Studio Siaran Aman v5 (GitHub)</h3>
+        <div class="row">
+          <span class="session-pill" id="sessionTimerOut" title="Durasi sesi buka halaman">00:00:00</span>
+          <button type="button" id="goLiveNowBtn">Live (H)</button>
+          <button type="button" id="closeDrawer">Tutup</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="active-tab" data-tab="live">Live &amp; Doa</button>
+        <button type="button" data-tab="visual">Tampilan</button>
+        <button type="button" data-tab="slides">Slide</button>
+        <button type="button" data-tab="safe">Aman &amp; Audio</button>
+      </div>
+    </div>
+
+    <div class="drawer-body">
+      <!-- TAB 1: LIVE & DOA -->
+      <div class="tab-pane active" id="tab-live">
+        <div class="section-box">
+          <span class="section-label">Sorotan Cepat (1-Klik / Alt+1 s.d. Alt+5)</span>
+          <div class="preset-grid" id="quickButtonsOut">
+            <button type="button" data-quick="0">Alt+1 Ketenangan</button>
+            <button type="button" data-quick="1">Alt+2 Keluarga</button>
+            <button type="button" data-quick="2">Alt+3 Kesehatan</button>
+            <button type="button" data-quick="3">Alt+4 Rezeki</button>
+            <button type="button" data-quick="4">Alt+5 Apresiasi</button>
+          </div>
+          <span class="hint">Arahkan kursor ke tombol untuk mengintip isi doa sebelum diklik.</span>
+          <div class="row-between">
+            <div class="row">
+              <span style="font-size:11px;color:var(--muted);">Durasi (dtk):</span>
+              <input type="number" id="spotlightSecIn" min="5" max="180" step="1">
+            </div>
+            <button type="button" id="clearViewerBtn" title="Tutup sorotan / kembali ke slide (Esc)">Kembali ke Slide</button>
+          </div>
+          <details class="mini-details" id="presetDetails">
+            <summary>Kelola 5 Sorotan Cepat (Edit Alt+1..5)</summary>
+            <div class="mini-details-body">
+              <div class="field">
+                <span>Pilih Slot Tombol</span>
+                <select id="presetEditIdxIn">
+                  <option value="0">Alt+1 — Slot 1</option>
+                  <option value="1">Alt+2 — Slot 2</option>
+                  <option value="2">Alt+3 — Slot 3</option>
+                  <option value="3">Alt+4 — Slot 4</option>
+                  <option value="4">Alt+5 — Slot 5</option>
+                </select>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <span>Label Tombol</span>
+                  <input type="text" id="presetLabelIn" maxlength="20" placeholder="Ketenangan">
+                </div>
+                <div class="field">
+                  <span>Judul Kartu</span>
+                  <input type="text" id="presetTitleIn" maxlength="50" placeholder="Doa Ketenangan">
+                </div>
+              </div>
+              <div class="field">
+                <span>Isi Doa Sorotan</span>
+                <textarea id="presetTextIn" maxlength="160" style="min-height:56px;" placeholder="Tulis kalimat doa sorotan..."></textarea>
+              </div>
+              <div class="row">
+                <button type="button" class="primary" id="savePresetBtn">Simpan Slot</button>
+                <button type="button" id="resetOnePresetBtn">↺ Reset Slot</button>
+                <button type="button" class="danger" id="resetAllPresetsBtn">↺ Reset 5 Preset</button>
+              </div>
+              <div class="status" id="presetStatusOut"></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="section-box">
+          <div class="row-between">
+            <span class="section-label">Doa Penonton (Terfilter Anti-Judol)</span>
+            <span class="status" id="countdownOut"></span>
+          </div>
+          <input type="text" id="viewerNameIn" maxlength="28" placeholder="Nama penonton (opsional)">
+          <textarea id="viewerPrayerIn" maxlength="120" style="min-height:58px;" placeholder="Tulis doa singkat lalu tekan Enter atau klik tombol..."></textarea>
+          <div class="row-between">
+            <span class="hint" id="charCountOut">0/120 karakter</span>
+            <div class="row">
+              <button type="button" id="enqueueViewerBtn">+ Antrean</button>
+              <button type="button" class="primary" id="showViewerBtn">Tayangkan</button>
+            </div>
+          </div>
+          <div class="status" id="filterStatus"></div>
+        </div>
+
+        <div class="section-box">
+          <div class="row-between">
+            <span class="section-label" id="queueHeaderOut">Antrean Doa (0)</span>
+            <div class="row">
+              <button type="button" id="playNextQueueBtn">Berikutnya (N)</button>
+              <button type="button" class="danger" id="clearQueueBtn">Kosongkan</button>
+            </div>
+          </div>
+          <div class="queue-list" id="queueListOut"></div>
+        </div>
+
+        <div class="section-box">
+          <div class="row-between">
+            <span class="section-label" id="logHeaderOut">Riwayat Dibacakan (0)</span>
+            <div class="row">
+              <button type="button" id="exportLogBtn">Ekspor TXT</button>
+              <button type="button" id="clearLogBtn">Hapus Log</button>
+            </div>
+          </div>
+          <p class="hint" id="logPreviewOut">Belum ada doa yang ditayangkan sesi ini.</p>
+        </div>
+      </div>
+
+      <!-- TAB 2: TAMPILAN -->
+      <div class="tab-pane" id="tab-visual">
+        <div class="section-box">
+          <span class="section-label">Gambar Latar Belakang</span>
+          <div class="row">
+            <label class="btn">Unggah Gambar<input type="file" id="bgFile" accept="image/jpeg,image/png,image/webp"></label>
+            <button type="button" id="resetBg">Pakai bg.jpg</button>
+          </div>
+          <p class="status" id="bgStatusOut">Default memakai <b>bg.jpg</b> di folder yang sama. Gambar unggahan otomatis dikompres agar ringan di localStorage.</p>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Gerak &amp; Suasana Visual</span>
+          <div class="grid-2">
+            <div class="field">
+              <span>Gerak Latar</span>
+              <select id="motionModeIn">
+                <option value="kenburns">Ken Burns Pelan</option>
+                <option value="pan">Geser Kiri-Kanan</option>
+                <option value="static">Diam</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Kecepatan Gerak</span>
+              <select id="motionDurationIn">
+                <option value="18s">Sedang (18 dtk)</option>
+                <option value="30s">Tenang (30 dtk)</option>
+                <option value="44s">Sangat Pelan</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <span>Efek Kanvas Malam</span>
+            <select id="fxModeIn">
+              <option value="combo">Gerimis + Kunang Emas + Bintang Kilau</option>
+              <option value="fireflies">Kunang Emas Jelas (Tenang)</option>
+              <option value="drizzle">Gerimis Malam Jelas</option>
+              <option value="stars">Bintang Kilau &amp; Cahaya Emas</option>
+              <option value="none">Tanpa Efek (Paling Ringan)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <span>Kejelasan Partikel</span>
+              <select id="fxStrengthIn">
+                <option value="soft">Halus</option>
+                <option value="clear">Jelas (Disarankan)</option>
+                <option value="strong">Sangat Jelas</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Kecepatan Efek</span>
+              <select id="fxSpeedIn">
+                <option value="slow">Tenang</option>
+                <option value="medium">Sedang</option>
+                <option value="fast">Lebih Cepat</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Ukuran Partikel</span>
+              <select id="fxScaleIn">
+                <option value="0.85">Kecil</option>
+                <option value="1">Normal</option>
+                <option value="1.25">Besar (TikTok HD)</option>
+                <option value="1.5">Ekstra Besar</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Posisi Lapisan Efek</span>
+              <select id="fxLayerIn">
+                <option value="behind">Belakang Kartu</option>
+                <option value="front">Depan Halus</option>
+              </select>
+            </div>
+          </div>
+          <label class="check-row"><input type="checkbox" id="glowToggleIn"> Efek Cahaya Lentera &amp; Bulan (presisi bg.jpg)</label>
+          <label class="check-row"><input type="checkbox" id="liteModeIn"> Mode Ringan (hemat CPU/RAM laptop 4 GB)</label>
+          <label class="check-row"><input type="checkbox" id="guideToggleIn"> Tampilkan Panduan Area UI TikTok</label>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Tata Letak, Kontras &amp; Safe Zone</span>
+          <div class="grid-2">
+            <div class="field">
+              <span>Gaya Kotak Kartu</span>
+              <select id="boxStyleIn">
+                <option value="solid">Solid Kontras (Ringan)</option>
+                <option value="translucent">Gelap Transparan</option>
+                <option value="none">Tanpa Kotak</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Posisi Kartu</span>
+              <select id="cardPosIn">
+                <option value="top">Atas-Tengah (Kubah Jelas)</option>
+                <option value="center">Tengah</option>
+                <option value="bottom">Bawah-Tengah</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Gelap Latar</span>
+              <select id="dimIn">
+                <option value="0.26">Tipis</option>
+                <option value="0.42">Sedang</option>
+                <option value="0.62">Pekat</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Ukuran Teks</span>
+              <select id="fontScaleIn">
+                <option value="0.9">Kecil (90%)</option>
+                <option value="1">Normal (100%)</option>
+                <option value="1.1">Besar (110%)</option>
+                <option value="1.18">Ekstra (118%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <span>Safe Atas</span>
+              <select id="safeTopIn">
+                <option value="7%">7%</option>
+                <option value="11%">11% (Disarankan)</option>
+                <option value="14%">14%</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>Safe Bawah</span>
+              <select id="safeBottomIn">
+                <option value="18%">18%</option>
+                <option value="24%">24% (Disarankan)</option>
+                <option value="30%">30%</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <span>Safe Kanan (ikon like/share)</span>
+            <select id="safeRightIn">
+              <option value="5.5%">Simetris (5.5%)</option>
+              <option value="10%">10%</option>
+              <option value="14%">14%</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Jam Live &amp; Kalender Hijriyah</span>
+          <div class="grid-2">
+            <label class="check-row"><input type="checkbox" id="showClockIn"> Tampilkan Jam</label>
+            <label class="check-row"><input type="checkbox" id="showHijriIn"> Tanggal Hijriyah</label>
+          </div>
+          <div class="field">
+            <span>Zona Waktu</span>
+            <select id="tzIn">
+              <option value="Asia/Jakarta">WIB (Jakarta/Lampung)</option>
+              <option value="Asia/Makassar">WITA</option>
+              <option value="Asia/Jayapura">WIT</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Reset Tampilan</span>
+          <div class="row">
+            <button type="button" class="danger" id="resetVisualBtn">↺ Default Visual</button>
+          </div>
+          <span class="hint">Mengembalikan latar (bg.jpg), gerak, partikel, kotak, jam, &amp; safe zone tanpa menghapus slide doa atau preset.</span>
+          <div class="status" id="visualResetStatus"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SLIDE & TEKS -->
+      <div class="tab-pane" id="tab-slides">
+        <div class="section-box">
+          <span class="section-label">Header &amp; Footer Utama</span>
+          <label class="check-row"><input type="checkbox" id="autoGreetIn"> Sapaan pill otomatis ikut jam</label>
+          <div class="field">
+            <span>Badge / Pill (manual bila sapaan otomatis mati)</span>
+            <input type="text" id="pillIn" maxlength="40">
+            <span class="hint" id="pillHintOut"></span>
+          </div>
+          <div class="field">
+            <span>Judul Utama (bisa 2 baris)</span>
+            <textarea id="titleIn" style="min-height:48px;"></textarea>
+          </div>
+          <div class="field">
+            <span>Subjudul</span>
+            <input type="text" id="leadIn" maxlength="120">
+          </div>
+          <div class="field">
+            <span>Kalimat Footer Berputar (1 baris = 1 kalimat netral)</span>
+            <textarea id="footerLinesIn" style="min-height:66px;"></textarea>
+          </div>
+          <div class="status" id="headerPolicyWarn"></div>
+        </div>
+
+        <div class="section-box">
+          <div class="row-between">
+            <span class="section-label">Daftar Slide Doa</span>
+            <div class="field" style="width:110px;">
+              <select id="intervalIn" title="Interval rotasi slide">
+                <option value="12000">12 dtk</option>
+                <option value="18000">18 dtk</option>
+                <option value="25000">25 dtk</option>
+                <option value="40000">40 dtk</option>
+                <option value="60000">60 dtk</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-between">
+            <span class="hint" id="slideCounterOut">Edit 1/3 • Tayang 1/3</span>
+            <span class="hint">Klik kartu untuk edit (tidak tergeser timer)</span>
+          </div>
+          <div class="slide-cards" id="slideListOut"></div>
+          <div class="row">
+            <button type="button" id="addSlideBtn">+ Baru</button>
+            <button type="button" id="dupSlideBtn">Duplikat</button>
+            <button type="button" id="moveUpBtn" title="Geser naik">▲</button>
+            <button type="button" id="moveDownBtn" title="Geser turun">▼</button>
+            <button type="button" class="danger" id="delSlideBtn">Hapus</button>
+            <button type="button" class="warn-btn hidden-btn" id="undoDelSlideBtn">↺ Batal Hapus</button>
+          </div>
+          <div class="row-between">
+            <button type="button" class="primary" id="showEditedSlideBtn">Tayangkan Slide Ini</button>
+            <span class="hint" id="slideItemsCountOut">0/8 poin</span>
+          </div>
+          <div class="field">
+            <span>Judul Slide</span>
+            <input type="text" id="slideTitleIn" maxlength="60" placeholder="Contoh: Mari Saling Mendoakan">
+          </div>
+          <div class="field">
+            <span>Teks Arab / Dzikir Pendek (opsional)</span>
+            <textarea id="slideArabicIn" class="rtl-input" maxlength="140" placeholder="Opsional, contoh: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"></textarea>
+          </div>
+          <div class="field">
+            <span>Isi / Poin Slide (1 baris = 1 poin, maks 8)</span>
+            <textarea id="slideItemsIn" style="min-height:92px;"></textarea>
+          </div>
+          <div class="status" id="slideActionStatus"></div>
+          <div class="status" id="slidePolicyWarn"></div>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Pulihkan Doa &amp; Pengaturan</span>
+          <div class="row">
+            <button type="button" class="warn-btn" id="resetSlidesBtn">↺ Pulihkan Doa Bawaan</button>
+            <button type="button" class="danger" id="resetAllFromSlidesBtn">↺ Pengaturan Semula</button>
+          </div>
+          <span class="hint"><b>Pulihkan Doa Bawaan</b> hanya mereset header, footer, &amp; slide tanpa menghapus latar/efek. <b>Pengaturan Semula</b> mereset seluruh aplikasi.</span>
+          <div class="status" id="slidesResetStatus"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: AMAN & AUDIO -->
+      <div class="tab-pane" id="tab-safe">
+        <div class="section-box">
+          <span class="section-label">Audio Lokal &amp; Gerimis Malam (Offline)</span>
+          <div class="row">
+            <label class="btn">Pilih Audio MP3/WAV<input type="file" id="audioFile" accept="audio/*"></label>
+            <button type="button" id="audioPlayBtn" title="Putar / Jeda audio lokal (P)" disabled>Putar</button>
+            <button type="button" id="audioStopBtn" title="Stop audio lokal (S)" disabled>Stop</button>
+          </div>
+          <span class="hint" id="audioNameOut">Belum ada file audio lokal dipilih (opsional, tidak disimpan ke browser).</span>
+          <div class="row-between">
+            <label class="check-row"><input type="checkbox" id="audioLoopIn" checked> Ulang terus (Loop)</label>
+            <span style="font-size:11px;color:var(--muted);">Vol Audio</span>
+          </div>
+          <input type="range" id="audioVolIn" min="0" max="1" step="0.05" value="0.5" title="Volume audio lokal ([ / ])">
+          <div class="row-between" style="margin-top:4px;">
+            <label class="check-row" title="Nyala / mati gerimis (G)"><input type="checkbox" id="rainSynthIn"> Suara Gerimis Halus (Sintetis Bebas Hak Cipta)</label>
+          </div>
+          <input type="range" id="rainVolIn" min="0" max="0.6" step="0.02" value="0.18" title="Volume gerimis (- / =)">
+          <div class="row-between">
+            <span style="font-size:11px;color:var(--muted);">Reaksi Gelombang Suara</span>
+            <select id="eqModeIn" style="width:140px;">
+              <option value="off">Nonaktif</option>
+              <option value="audio">Ikut Audio Lokal</option>
+              <option value="mic">Ikut Mikrofon</option>
+            </select>
+          </div>
+          <p class="hint" id="audioStatusOut"></p>
+          <span class="hint">Pintasan: <b>P</b> Putar/Jeda, <b>S</b> Stop, <b>M</b> Mute, <b>[ ]</b> Vol Audio, <b>G</b> Gerimis, <b>- =</b> Vol Gerimis, <b>B</b> Hening Darurat.</span>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Filter Anti-Judol &amp; Uji Kalimat</span>
+          <div class="field">
+            <span>Kata Blokir Tambahan (pisah koma)</span>
+            <input type="text" id="extraBlockIn" placeholder="contoh: promo, endorse, open order">
+          </div>
+          <div class="field">
+            <span>Uji Komentar / Doa</span>
+            <div class="row">
+              <input type="text" id="testFilterIn" style="flex:1;" placeholder="Coba ketik: g.a.c.o.r / 0812-3456-789 / salam">
+              <button type="button" id="testFilterBtn">Cek</button>
+            </div>
+            <div class="status" id="testFilterOut"></div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Backup, Mode Live &amp; Reset</span>
+          <div class="row">
+            <button type="button" id="exportJson">Ekspor JSON</button>
+            <label class="btn">Impor JSON<input type="file" id="importJson" accept="application/json,.json"></label>
+            <button type="button" id="copyLiveUrlBtn">Salin Link Live</button>
+          </div>
+          <div class="row">
+            <button type="button" class="danger" id="resetAllBtn">Reset Semua Pengaturan</button>
+            <span class="status" id="safeTabStatus"></span>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <span class="section-label">Checklist Aman Sebelum Mulai Live</span>
+          <ul class="checklist">
+            <li>Aktifkan filter komentar &amp; moderasi kata kunci langsung di TikTok LIVE Studio.</li>
+            <li>Matikan fitur multi-guest bila siaran fokus ruang tenang/doa bersama.</li>
+            <li>Hindari kata gift baiting (menyebut mawar/koin/syarat doa).</li>
+            <li>Pastikan murottal atau audio lokal bebas klaim hak cipta.</li>
+            <li>Edisi GitHub Pages otomatis tampil bersih (tanpa <b>?live=1</b>). Tekan <b>H</b> di keyboard kapan saja untuk memunculkan atau menyembunyikan tombol Studio.</li>
+            <li>Pintasan keyboard: <b>H</b> Mode Live, <b>Space</b> Pause, <b>←/→</b> Slide, <b>N</b> Antrean, <b>F</b> Fullscreen, <b>Alt+1..5</b> Preset, <b>Esc</b> Tutup Panel/Sorotan, <b>P</b> Putar/Jeda, <b>S</b> Stop, <b>M</b> Mute, <b>[ ]</b> Vol Audio, <b>G</b> Gerimis, <b>- =</b> Vol Gerimis, <b>B</b> Hening Darurat.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    'use strict';
+
+    const KEY = 'live_tenang_studio_v10';
+    const LEGACY_KEYS = ['live_tenang_studio_v10', 'live_tenang_studio_v9', 'live_tenang_studio_v8', 'live_tenang_studio_v7'];
+    const ZERO_WIDTH_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+    const DIACRITICS_RE = /[\u0300-\u036f]/g;
+
+    // Istilah pendek rawan salah blokir jika dicek sebagai substring -> dicek per kata utuh
+    const WORD_BLOCK_TERMS = [
+      'wd', 'rtp', 'jp', 'depo', 'vcs', 'dm', 'slot', 'judi', 'zeus', 'gift', 'koin', 'coin'
+    ];
+
+    // Istilah/frasa berbahaya (judol, penipuan, tautan, gift baiting, klaim medis berlebihan)
+    const DOMAIN_BLOCK_LIST = [
+      'wa.me', 'wa.link', 't.me', 't.co', 'bit.ly', 'bit.do', 's.id',
+      's.shopee', 'linktr.ee', 'tinyurl', 'cutt.ly', 'rebrand.ly', 'youtu.be'
+    ];
+
+    const PHRASE_BLOCK_TERMS = [
+      'gacor', 'maxwin', 'pragmatic', 'judol', 'deposit', 'withdraw',
+      'togel', 'casino', 'kasino', 'bandar', 'scatter', 'jackpot', 'mahjong',
+      'olympus', 'starlight', 'bonus new member', 'link alternatif', 'pinjol',
+      'paylater', 'titip dana', 'arisan online', 'cuan instan', 'pasti kaya',
+      'open bo', 'dana kaget', 'saldo gratis',
+      'cek bio', 'link di bio', 'grup wa', 'no wa',
+      'nomor wa', 'chat wa', 'hubungi wa', 'dm ig', 'pindah ke', 'telegram',
+      'mawar', 'singa', 'paus', 'galaksi', 'amin pakai', 'aminkan dengan',
+      'tap tap', 'syarat doa', 'wajib gift', 'saweria', 'trakteer', 'donasi',
+      'sembuh total', 'obat ajaib', 'jaminan sembuh', 'bebas penyakit',
+      '100% sembuh', 'tanpa dokter', 'menghilangkan segala penyakit'
+    ];
+
+    const DEFAULT_QUICK_PRESETS = [
+      { label: 'Ketenangan', title: 'Doa Ketenangan', text: 'Semoga keberkahan dan ketenangan hati senantiasa menyertai malam Anda.' },
+      { label: 'Keluarga', title: 'Doa Keluarga', text: 'Semoga keluarga selalu diberi kesehatan, kerukunan, dan kemudahan urusan.' },
+      { label: 'Kesehatan', title: 'Doa Kesehatan', text: 'Semoga yang sedang diuji sakit diberi kesabaran, kekuatan, dan kesembuhan terbaik atas izin-Nya.' },
+      { label: 'Rezeki', title: 'Doa Rezeki & Urusan', text: 'Semoga langkah ikhtiar esok dimudahkan dan diberi rezeki yang halal lagi menenangkan.' },
+      { label: 'Apresiasi', title: 'Apresiasi Malam Ini', text: 'Terima kasih telah menemani ruang tenang ini; semoga setiap lelah menjadi kebaikan.' }
+    ];
+
+    function cloneDefaultPresets() {
+      return DEFAULT_QUICK_PRESETS.map(p => ({ label: p.label, title: p.title, text: p.text }));
+    }
+
+    const DEFAULT_STATE = {
+      pill: 'Teman Istirahat Malam',
+      autoGreet: false,
+      title: 'Ruang Tenang &\nDoa Bersama',
+      lead: 'Mari sejenak menenangkan hati dan mendoakan kebaikan untuk kita semua.',
+      footerLines: [
+        'Tulis doa & harapan baikmu di kolom komentar',
+        'Mari saling mengaminkan kebaikan dalam hati',
+        'Boleh berbagi salam dari kota mana malam ini?',
+        'Terima kasih sudah menemani ruang tenang ini'
+      ],
+      dim: '0.42',
+      fontScale: '1',
+      motionMode: 'kenburns',
+      motionDuration: '30s',
+      fxMode: 'combo',
+      fxStrength: 'clear',
+      fxSpeed: 'medium',
+      fxScale: '1',
+      fxLayer: 'behind',
+      showGlow: true,
+      liteMode: false,
+      boxStyle: 'solid',
+      cardPos: 'top',
+      showClock: true,
+      showHijri: true,
+      tz: 'Asia/Jakarta',
+      interval: 25000,
+      spotlightSec: 30,
+      safeTop: '11%',
+      safeBottom: '24%',
+      safeRight: '5.5%',
+      extraBlock: '',
+      bgData: '',
+      quickPresets: cloneDefaultPresets(),
+      slides: [
+        {
+          title: 'Mari Saling Mendoakan',
+          arabic: '',
+          items: [
+            '• Semoga diberikan ketenangan hati',
+            '• Semoga dimudahkan segala urusan',
+            '• Semoga keluarga sehat & berkah',
+            '• Semoga lelah hari ini jadi kebaikan'
+          ]
+        },
+        {
+          title: 'Harapan Malam Ini',
+          arabic: '',
+          items: [
+            '• Istirahat cukup & tidur nyenyak',
+            '• Lapang dada hadapi ujian esok',
+            '• Rezeki halal & menenangkan',
+            '• Perlindungan bagi seluruh keluarga'
+          ]
+        },
+        {
+          title: 'Refleksi & Dzikir Singkat',
+          arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+          items: [
+            '• Syukuri satu hal kecil hari ini',
+            '• Maafkan diri sendiri & sekitar',
+            '• Titipkan cemas pada Sang Pencipta',
+            '• Bangun esok dengan niat baik'
+          ]
+        }
+      ]
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    // Validasi aman objek preset/state
+    const MAX_BG_DATA_LEN = 2800000;
+    function isSafeBgData(val) {
+      if (!val || typeof val !== 'string') return false;
+      const trimmed = val.trim();
+      if (trimmed.length > MAX_BG_DATA_LEN) return false;
+      return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(trimmed);
+    }
+
+    function sanitizeQuickPresets(raw) {
+      const defaults = cloneDefaultPresets();
+      if (!Array.isArray(raw)) return defaults;
+      return defaults.map((def, i) => {
+        const item = raw[i];
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return def;
+        const label = String(item.label ?? def.label).replace(/\s+/g, ' ').trim().slice(0, 20) || def.label;
+        const title = String(item.title ?? def.title).replace(/\s+/g, ' ').trim().slice(0, 50) || def.title;
+        const text = String(item.text ?? def.text).replace(/\s+/g, ' ').trim().slice(0, 160) || def.text;
+        return { label, title, text };
+      });
+    }
+
+    function sanitizeSlide(s) {
+      if (!s || typeof s !== 'object') return null;
+      const title = String(s.title || 'Slide Doa').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Slide Doa';
+      const arabic = String(s.arabic || '').trim().slice(0, 140);
+      const rawItems = Array.isArray(s.items) ? s.items : [];
+      const items = rawItems.map(x => String(x || '').trim().slice(0, 120)).filter(Boolean).slice(0, 8);
+      return { title, arabic, items: items.length ? items : ['• Semoga selalu dalam lindungan-Nya'] };
+    }
+
+    function clampNum(v, min, max, fallback) {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+    }
+
+    function sanitizeState(raw) {
+      const src = (raw && typeof raw === 'object') ? raw : {};
+      const out = {
+        ...DEFAULT_STATE,
+        pill: String(src.pill ?? DEFAULT_STATE.pill).slice(0, 40),
+        autoGreet: Boolean(src.autoGreet),
+        title: String(src.title ?? DEFAULT_STATE.title).slice(0, 90),
+        lead: String(src.lead ?? DEFAULT_STATE.lead).slice(0, 140),
+        footerLines: Array.isArray(src.footerLines) && src.footerLines.length
+          ? src.footerLines.map(x => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 10)
+          : (typeof src.footer === 'string' && src.footer.trim()
+              ? [src.footer.trim().slice(0, 90)]
+              : [...DEFAULT_STATE.footerLines]),
+        dim: ['0.26', '0.42', '0.62'].includes(String(src.dim)) ? String(src.dim) : DEFAULT_STATE.dim,
+        fontScale: ['0.9', '1', '1.1', '1.18'].includes(String(src.fontScale)) ? String(src.fontScale) : DEFAULT_STATE.fontScale,
+        motionMode: ['kenburns', 'pan', 'static'].includes(src.motionMode) ? src.motionMode : DEFAULT_STATE.motionMode,
+        motionDuration: ['18s', '30s', '44s'].includes(src.motionDuration) ? src.motionDuration : DEFAULT_STATE.motionDuration,
+        fxMode: ['combo', 'fireflies', 'drizzle', 'stars', 'none'].includes(src.fxMode) ? src.fxMode : DEFAULT_STATE.fxMode,
+        fxStrength: ['soft', 'clear', 'strong'].includes(src.fxStrength) ? src.fxStrength : DEFAULT_STATE.fxStrength,
+        fxSpeed: ['slow', 'medium', 'fast'].includes(src.fxSpeed) ? src.fxSpeed : DEFAULT_STATE.fxSpeed,
+        fxScale: ['0.85', '1', '1.25', '1.5'].includes(String(src.fxScale)) ? String(src.fxScale) : DEFAULT_STATE.fxScale,
+        fxLayer: ['behind', 'front'].includes(src.fxLayer) ? src.fxLayer : DEFAULT_STATE.fxLayer,
+        showGlow: src.showGlow !== undefined ? Boolean(src.showGlow) : DEFAULT_STATE.showGlow,
+        liteMode: Boolean(src.liteMode),
+        boxStyle: ['solid', 'translucent', 'none'].includes(src.boxStyle)
+          ? src.boxStyle
+          : (src.showBox ? 'translucent' : DEFAULT_STATE.boxStyle),
+        cardPos: ['top', 'center', 'bottom'].includes(src.cardPos) ? src.cardPos : DEFAULT_STATE.cardPos,
+        showClock: src.showClock !== undefined ? Boolean(src.showClock) : DEFAULT_STATE.showClock,
+        showHijri: src.showHijri !== undefined ? Boolean(src.showHijri) : DEFAULT_STATE.showHijri,
+        tz: ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'].includes(src.tz) ? src.tz : DEFAULT_STATE.tz,
+        interval: clampNum(src.interval, 12000, 60000, DEFAULT_STATE.interval),
+        spotlightSec: clampNum(src.spotlightSec, 5, 180, DEFAULT_STATE.spotlightSec),
+        safeTop: ['7%', '11%', '14%'].includes(src.safeTop) ? src.safeTop : DEFAULT_STATE.safeTop,
+        safeBottom: ['18%', '24%', '30%'].includes(src.safeBottom) ? src.safeBottom : DEFAULT_STATE.safeBottom,
+        safeRight: ['5.5%', '10%', '14%'].includes(src.safeRight) ? src.safeRight : DEFAULT_STATE.safeRight,
+        extraBlock: String(src.extraBlock || '').slice(0, 300),
+        bgData: isSafeBgData(src.bgData) ? src.bgData.trim() : '',
+        quickPresets: sanitizeQuickPresets(src.quickPresets),
+        slides: Array.isArray(src.slides)
+          ? src.slides.map(sanitizeSlide).filter(Boolean).slice(0, 30)
+          : DEFAULT_STATE.slides.map(s => ({ ...s, items: [...s.items] }))
+      };
+      if (!out.footerLines.length) out.footerLines = [...DEFAULT_STATE.footerLines];
+      if (!out.slides.length) out.slides = DEFAULT_STATE.slides.map(s => ({ ...s, items: [...s.items] }));
+      return out;
+    }
+
+    function loadInitialState() {
+      try {
+        const saved = localStorage.getItem(KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return sanitizeState(parsed);
+          }
+        }
+      } catch (_) {}
+      return sanitizeState(DEFAULT_STATE);
+    }
+
+    let state = loadInitialState();
+    let liveIdx = 0;
+    let editIdx = 0;
+    let editPresetIdx = 0;
+    let footerIdx = 0;
+    let paused = false;
+    let showGuide = false;
+    let slideTimer = null;
+    let footerTimer = null;
+    let spotlightTimer = null;
+    let remainingSec = 0;
+    let spotlightTotalSec = 30;
+    let viewerOverride = null;
+    let queue = [];
+    let readLog = [];
+    let undoSlide = null;
+    let confirmArms = {};
+    let toastTimer = null;
+    let sessionStartMs = Date.now();
+    let bgCheckToken = 0;
+    let eqToken = 0;
+
+    function armConfirm(key, btn, statusId, armedLabel, defaultLabel, warnMsg, onConfirm) {
+      const cur = confirmArms[key];
+      if (!cur || !cur.armed) {
+        if (cur && cur.timer) clearTimeout(cur.timer);
+        btn.textContent = armedLabel;
+        if (statusId) setStatus(statusId, warnMsg, 'warn');
+        const timer = setTimeout(() => {
+          confirmArms[key] = { armed: false, timer: null };
+          btn.textContent = defaultLabel;
+          if (statusId && el(statusId)?.textContent === warnMsg) setStatus(statusId, '');
+        }, 4000);
+        confirmArms[key] = { armed: true, timer };
+        return;
+      }
+      if (cur.timer) clearTimeout(cur.timer);
+      confirmArms[key] = { armed: false, timer: null };
+      btn.textContent = defaultLabel;
+      onConfirm();
+    }
+
+    function disarmConfirm(key, btn, defaultLabel) {
+      const cur = confirmArms[key];
+      if (cur && cur.timer) clearTimeout(cur.timer);
+      confirmArms[key] = { armed: false, timer: null };
+      if (btn) btn.textContent = defaultLabel;
+    }
+
+    function notify(msg, isError = false) {
+      const t = el('toast');
+      t.textContent = msg;
+      t.style.borderColor = isError ? 'rgba(248,113,113,0.65)' : 'rgba(246,227,166,0.45)';
+      t.style.color = isError ? '#fecaca' : '#f6e3a6';
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function setStatus(targetId, msg, kind = '') {
+      const node = el(targetId);
+      if (!node) return;
+      node.textContent = msg;
+      node.className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(state));
+        return true;
+      } catch (err) {
+        setStatus('bgStatusOut', 'Penyimpanan browser penuh! Gunakan gambar lebih kecil atau bg.jpg lokal.', 'err');
+        notify('Gagal menyimpan otomatis: kapasitas browser penuh.', true);
+        return false;
+      }
+    }
+
+    /* ================= FILTER ANTI-JUDOL & ANTI-PELANGGARAN ================= */
+    function normalizeText(str) {
+      let s = String(str || '').normalize('NFKC').replace(ZERO_WIDTH_RE, '');
+      s = s.normalize('NFD').replace(DIACRITICS_RE, '').toLowerCase();
+      s = s
+        .replace(/0/g, 'o')
+        .replace(/[1!|l]/g, 'i')
+        .replace(/3/g, 'e')
+        .replace(/4/g, 'a')
+        .replace(/5/g, 's')
+        .replace(/7/g, 't')
+        .replace(/@/g, 'a')
+        .replace(/\$/g, 's');
+      return s;
+    }
+
+    function normalizeKeepL(str) {
+      // Versi yang mempertahankan huruf 'l' untuk pengecekan kata normal tanpa salah ubah 'l' -> 'i'
+      let s = String(str || '').normalize('NFKC').replace(ZERO_WIDTH_RE, '');
+      s = s.normalize('NFD').replace(DIACRITICS_RE, '').toLowerCase();
+      s = s
+        .replace(/0/g, 'o')
+        .replace(/[1!|]/g, 'i')
+        .replace(/3/g, 'e')
+        .replace(/4/g, 'a')
+        .replace(/5/g, 's')
+        .replace(/7/g, 't')
+        .replace(/@/g, 'a')
+        .replace(/\$/g, 's');
+      return s;
+    }
+
+    function collapseRepeats(s) {
+      return s.replace(/(.)\1+/g, '$1');
+    }
+
+    function escapeRegExp(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function getExtraTerms() {
+      return String(state.extraBlock || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function checkTextSafety(raw, maxLen = 120) {
+      const clean = String(raw || '').replace(ZERO_WIDTH_RE, '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
+      if (!clean) return { ok: true, value: '', reason: '' };
+
+      // 1. Deteksi tautan / domain / domain disamarkan (wa(dot)me, bit[dot]ly, t dot me)
+      const deObfuscatedUrl = clean
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/\s*(\(dot\)|\[dot\]|\s+dot\s+|\{dot\})\s*/g, '.')
+        .replace(/https?\s*:\s*\/\s*\//g, 'https://');
+      if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(id|com|net|org|xyz|me|gg|tv|co|ly|do|ee|be|io|cc|to|sh|link|site|vip|pro|fun|top|club|info)\b)/i.test(deObfuscatedUrl)) {
+        return { ok: false, value: clean, reason: 'Diblokir: tautan atau domain tidak diizinkan.' };
+      }
+      for (const dom of DOMAIN_BLOCK_LIST) {
+        if (deObfuscatedUrl.includes(dom)) {
+          return { ok: false, value: clean, reason: `Diblokir: domain "${dom}" tidak diizinkan.` };
+        }
+      }
+
+      // 2. Deteksi nomor HP / WhatsApp / kontak angka panjang (termasuk 0812-3456-789 atau +62 812...)
+      const digitsOnly = clean.replace(/[\s\-._+()]/g, '');
+      if (/(?:\d{8,})/.test(digitsOnly)) {
+        return { ok: false, value: clean, reason: 'Diblokir: angka panjang / nomor kontak.' };
+      }
+
+      const norm = normalizeKeepL(clean);
+      const normNoSep = norm.replace(/[^a-z0-9]/g, '');
+      const normNoSepCollapsed = collapseRepeats(normNoSep);
+      const normLeetAll = normalizeText(clean).replace(/[^a-z0-9]/g, '');
+      const normLeetCollapsed = collapseRepeats(normLeetAll);
+      const normSymStripped = normalizeKeepL(clean.replace(/[!|]/g, '')).replace(/[^a-z0-9]/g, '');
+      const normSymStrippedCollapsed = collapseRepeats(normSymStripped);
+
+      // 3. Cek kata pendek dengan batas kata utuh (menghindari false positive di kata normal)
+      for (const w of WORD_BLOCK_TERMS) {
+        const wNorm = normalizeKeepL(w);
+        const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(wNorm)}([^a-z0-9]|$)`, 'i');
+        if (re.test(norm)) {
+          return { ok: false, value: clean, reason: `Diblokir filter kata: "${w}"` };
+        }
+        // Tangkap versi dipisah titik/spasi/simbol untuk kata >= 4 huruf (contoh: s.l.o.t, s!l0t88, g a c o r)
+        const wNoSep = wNorm.replace(/[^a-z0-9]/g, '');
+        if (wNoSep.length >= 4 && (
+          normNoSep.includes(wNoSep) ||
+          normNoSepCollapsed.includes(collapseRepeats(wNoSep)) ||
+          normSymStripped.includes(wNoSep) ||
+          normSymStrippedCollapsed.includes(collapseRepeats(wNoSep))
+        )) {
+          return { ok: false, value: clean, reason: `Diblokir filter samaran: "${w}"` };
+        }
+      }
+
+      // 4. Cek frasa & kata blokir tambahan
+      const allPhrases = [...PHRASE_BLOCK_TERMS, ...getExtraTerms()];
+      for (const term of allPhrases) {
+        const tRaw = String(term || '').trim();
+        if (!tRaw) continue;
+        const tNorm = normalizeKeepL(tRaw);
+        const tNoSep = tNorm.replace(/[^a-z0-9]/g, '');
+        if (tNoSep.length <= 3) {
+          const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(tNorm)}([^a-z0-9]|$)`, 'i');
+          if (re.test(norm)) {
+            return { ok: false, value: clean, reason: `Diblokir filter kata: "${tRaw}"` };
+          }
+        } else {
+          const tLeet = normalizeText(tRaw).replace(/[^a-z0-9]/g, '');
+          if (
+            norm.includes(tNorm) ||
+            normNoSep.includes(tNoSep) ||
+            normNoSepCollapsed.includes(collapseRepeats(tNoSep)) ||
+            (tLeet.length >= 5 && (normLeetAll.includes(tLeet) || normLeetCollapsed.includes(collapseRepeats(tLeet))))
+          ) {
+            return { ok: false, value: clean, reason: `Diblokir filter: "${tRaw}"` };
+          }
+        }
+      }
+
+      return { ok: true, value: clean, reason: '' };
+    }
+
+    function scanObjectSafety(obj) {
+      const texts = [];
+      function walk(v) {
+        if (typeof v === 'string' && !v.startsWith('data:image/')) texts.push(v);
+        else if (Array.isArray(v)) v.forEach(walk);
+        else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+      }
+      walk(obj);
+      for (const txt of texts) {
+        const res = checkTextSafety(txt, 500);
+        if (!res.ok) return res;
+      }
+      return { ok: true, reason: '' };
+    }
+
+    function checkEditorWarnings() {
+      const headerBlob = [state.pill, state.title, state.lead, ...state.footerLines].join(' | ');
+      const hRes = checkTextSafety(headerBlob, 1000);
+      setStatus('headerPolicyWarn', hRes.ok ? '' : 'Peringatan kebijakan: ' + hRes.reason, hRes.ok ? '' : 'warn');
+
+      const safeEdit = Math.min(Math.max(0, editIdx), state.slides.length - 1);
+      const cur = state.slides[safeEdit];
+      const slideBlob = [cur.title, ...(cur.items || [])].join(' | ');
+      const sRes = checkTextSafety(slideBlob, 1000);
+      if (!sRes.ok) {
+        setStatus('slidePolicyWarn', 'Peringatan kebijakan slide ini: ' + sRes.reason, 'warn');
+        return;
+      }
+      let otherWarnIdx = -1;
+      for (let i = 0; i < state.slides.length; i++) {
+        if (i === safeEdit) continue;
+        const sb = [state.slides[i].title, ...(state.slides[i].items || [])].join(' | ');
+        if (!checkTextSafety(sb, 1000).ok) { otherWarnIdx = i; break; }
+      }
+      if (otherWarnIdx >= 0) {
+        setStatus('slidePolicyWarn', `Catatan: Slide #${otherWarnIdx + 1} memuat kata yang perlu dicek filter.`, 'warn');
+      } else {
+        setStatus('slidePolicyWarn', '');
+      }
+    }
+
+    /* ================= TAMPILAN & WAKTU ================= */
+    function getAutoGreeting() {
+      try {
+        const hourStr = new Intl.DateTimeFormat('en-GB', {
+          timeZone: state.tz, hour: '2-digit', hour12: false
+        }).format(new Date());
+        const h = Number(hourStr);
+        if (h >= 3 && h < 5) return 'Teman Sepertiga Malam';
+        if (h >= 5 && h < 11) return 'Doa & Semangat Pagi';
+        if (h >= 11 && h < 15) return 'Rehat & Doa Siang';
+        if (h >= 15 && h < 18) return 'Tenang Menjelang Senja';
+        if (h >= 18 && h < 20) return 'Doa Petang Bersama';
+        return 'Teman Istirahat Malam';
+      } catch (_) {
+        return state.pill;
+      }
+    }
+
+    function updateClockAndSession() {
+      const now = new Date();
+      const tzLabel = state.tz === 'Asia/Makassar' ? 'WITA' : (state.tz === 'Asia/Jayapura' ? 'WIT' : 'WIB');
+      const clockNode = el('clockOut');
+      clockNode.classList.toggle('hidden', !state.showClock);
+      if (state.showClock) {
+        try {
+          const hm = new Intl.DateTimeFormat('id-ID', {
+            timeZone: state.tz, hour: '2-digit', minute: '2-digit', hour12: false
+          }).format(now).replace('.', ':');
+          clockNode.textContent = `${hm} ${tzLabel}`;
+        } catch (_) {
+          clockNode.textContent = now.toTimeString().slice(0, 5) + ' ' + tzLabel;
+        }
+      }
+
+      const hijriNode = el('hijriOut');
+      hijriNode.classList.toggle('hidden', !state.showHijri);
+      if (state.showHijri) {
+        try {
+          const hijri = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
+            timeZone: state.tz, day: 'numeric', month: 'long', year: 'numeric'
+          }).format(now);
+          hijriNode.textContent = hijri.includes('H') ? hijri : `${hijri} H`;
+        } catch (_) {
+          hijriNode.textContent = '';
+        }
+      }
+
+      if (state.autoGreet) {
+        el('pillOut').textContent = getAutoGreeting();
+      }
+
+      const elapsed = Math.floor((Date.now() - sessionStartMs) / 1000);
+      const hh = String(Math.floor(elapsed / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+      const ss = String(elapsed % 60).padStart(2, '0');
+      el('sessionTimerOut').textContent = `${hh}:${mm}:${ss}`;
+    }
+
+    function applyBackground() {
+      const bg = el('bg');
+      const token = ++bgCheckToken;
+      if (state.bgData && isSafeBgData(state.bgData)) {
+        bg.style.backgroundImage = `url("${state.bgData.replace(/\s+/g, '')}")`;
+        const st = el('bgStatusOut');
+        if (st && (st.classList.contains('warn') || st.classList.contains('err'))) {
+          setStatus('bgStatusOut', 'Latar kustom aktif.', 'ok');
+        }
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        if (token === bgCheckToken) {
+          bg.style.backgroundImage = "url('bg.jpg')";
+          const st = el('bgStatusOut');
+          if (st && (st.classList.contains('warn') || st.classList.contains('err'))) {
+            setStatus('bgStatusOut', 'bg.jpg lokal berhasil dimuat.', 'ok');
+          }
+        }
+      };
+      img.onerror = () => {
+        if (token === bgCheckToken) {
+          bg.style.backgroundImage = 'radial-gradient(circle at 60% 25%, #1c2e56, #070d1c 75%)';
+          setStatus('bgStatusOut', 'bg.jpg tidak ditemukan di folder yang sama; memakai latar cadangan gelap.', 'warn');
+        }
+      };
+      img.src = 'bg.jpg';
+    }
+
+    function applyVisuals() {
+      const root = document.documentElement.style;
+      root.setProperty('--dim', state.dim);
+      root.setProperty('--font-scale', state.fontScale);
+      root.setProperty('--motion-duration', state.motionDuration);
+      root.setProperty('--safe-top', state.safeTop);
+      root.setProperty('--safe-bottom', state.safeBottom);
+      root.setProperty('--safe-right', state.safeRight);
+
+      const stage = el('stage');
+      stage.classList.remove('box-solid', 'box-translucent', 'box-none', 'pos-top', 'pos-center', 'pos-bottom');
+      stage.classList.add(`box-${state.boxStyle}`, `pos-${state.cardPos}`);
+      stage.classList.toggle('no-glow', !state.showGlow);
+      stage.classList.toggle('lite-mode', state.liteMode);
+      stage.classList.toggle('fx-front', state.fxLayer === 'front');
+      stage.classList.toggle('show-guide', showGuide);
+      stage.classList.toggle('paused', paused);
+
+      el('guideQuickBtn').classList.toggle('active-toggle', showGuide);
+
+      const bg = el('bg');
+      bg.classList.remove('motion-kenburns', 'motion-pan', 'motion-static');
+      bg.classList.add(`motion-${state.motionMode}`);
+      bg.classList.toggle('paused', paused);
+
+      el('pillOut').textContent = state.autoGreet ? getAutoGreeting() : state.pill;
+      el('pillIn').disabled = state.autoGreet;
+      el('pillHintOut').textContent = state.autoGreet
+        ? 'Sapaan otomatis aktif — matikan centang di atas untuk mengedit manual.'
+        : '';
+      el('titleOut').textContent = state.title;
+      el('leadOut').textContent = state.lead;
+      el('footerOut').textContent = state.footerLines[footerIdx % state.footerLines.length] || '';
+
+      applyBackground();
+      updateClockAndSession();
+      checkEditorWarnings();
+      ensureParticlesRunning();
+    }
+
+    function clampSlideIndices() {
+      const len = state.slides.length;
+      if (!len) return;
+      liveIdx = Math.min(Math.max(0, liveIdx), len - 1);
+      editIdx = Math.min(Math.max(0, editIdx), len - 1);
+    }
+
+    function updateQuickButtons() {
+      const container = el('quickButtonsOut');
+      const btns = container.querySelectorAll('[data-quick]');
+      btns.forEach((btn, i) => {
+        const p = state.quickPresets[i];
+        if (!p) return;
+        btn.textContent = `Alt+${i + 1} ${p.label}`;
+        btn.title = `${p.title}: “${p.text}”`;
+      });
+      const sel = el('presetEditIdxIn');
+      Array.from(sel.options).forEach((opt, i) => {
+        const p = state.quickPresets[i];
+        if (p) opt.textContent = `Alt+${i + 1} — ${p.label}`;
+      });
+    }
+
+    function loadPresetEditor() {
+      editPresetIdx = Math.min(Math.max(0, editPresetIdx), state.quickPresets.length - 1);
+      el('presetEditIdxIn').value = String(editPresetIdx);
+      const p = state.quickPresets[editPresetIdx];
+      el('presetLabelIn').value = p.label;
+      el('presetTitleIn').value = p.title;
+      el('presetTextIn').value = p.text;
+    }
+
+    function updateSlideItemsCounter(rawVal) {
+      const count = String(rawVal ?? el('slideItemsIn').value)
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean).length;
+      const out = el('slideItemsCountOut');
+      if (count > 8) {
+        out.textContent = `${count}/8 poin (baris 9+ akan dipotong)`;
+        out.style.color = '#fbbf24';
+      } else {
+        out.textContent = `${count}/8 poin`;
+        out.style.color = '';
+      }
+    }
+
+    function renderSlideList() {
+      clampSlideIndices();
+      const box = el('slideListOut');
+      box.textContent = '';
+      el('slideCounterOut').textContent = `Edit ${editIdx + 1}/${state.slides.length} • Tayang ${liveIdx + 1}/${state.slides.length}`;
+      el('undoDelSlideBtn').classList.toggle('hidden-btn', !undoSlide);
+
+      state.slides.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slide-card-item'
+          + (i === editIdx ? ' editing' : '')
+          + (i === liveIdx ? ' live-now' : '');
+        btn.title = 'Klik untuk mengedit slide ini';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'slide-card-label';
+        const displayTitle = (s.title || '').trim() || 'Slide Doa (kosong)';
+        lbl.textContent = `${i + 1}. ${displayTitle}`;
+        btn.appendChild(lbl);
+
+        const badges = document.createElement('span');
+        badges.className = 'slide-badges';
+        if (i === liveIdx) {
+          const b = document.createElement('span');
+          b.className = 'badge-tayang';
+          b.textContent = 'TAYANG';
+          badges.appendChild(b);
+        }
+        if (i === editIdx) {
+          const b = document.createElement('span');
+          b.className = 'badge-edit';
+          b.textContent = 'EDIT';
+          badges.appendChild(b);
+        }
+        btn.appendChild(badges);
+
+        btn.addEventListener('click', () => {
+          if (i === editIdx) return;
+          disarmConfirm('delSlide', el('delSlideBtn'), 'Hapus');
+          flushSlideDefaults(editIdx);
+          editIdx = i;
+          syncSlideEditor();
+          checkEditorWarnings();
+          setStatus('slideActionStatus', '');
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function flushSlideDefaults(targetIdx) {
+      const s = state.slides[targetIdx];
+      if (!s) return;
+      let changed = false;
+      if (!String(s.title || '').trim()) {
+        s.title = 'Slide Doa';
+        changed = true;
+      } else {
+        s.title = String(s.title).trim().slice(0, 60);
+      }
+      const cleanItems = (Array.isArray(s.items) ? s.items : [])
+        .map(x => String(x || '').trim().slice(0, 120))
+        .filter(Boolean)
+        .slice(0, 8);
+      if (!cleanItems.length) {
+        s.items = ['• Semoga selalu dalam lindungan-Nya'];
+        changed = true;
+      } else {
+        s.items = cleanItems;
+      }
+      s.arabic = String(s.arabic || '').trim().slice(0, 140);
+      if (changed) {
+        if (targetIdx === editIdx) {
+          el('slideTitleIn').value = s.title;
+          el('slideItemsIn').value = s.items.join('\n');
+          updateSlideItemsCounter(el('slideItemsIn').value);
+        }
+        if (targetIdx === liveIdx && !viewerOverride) renderCard(false);
+        renderSlideList();
+        save();
+      }
+    }
+
+    function syncSlideEditor() {
+      clampSlideIndices();
+      renderSlideList();
+      const cur = state.slides[editIdx];
+      el('slideTitleIn').value = cur.title || '';
+      el('slideArabicIn').value = cur.arabic || '';
+      el('slideItemsIn').value = (cur.items || []).join('\n');
+      updateSlideItemsCounter(el('slideItemsIn').value);
+    }
+
+    function syncInputs(skipFocused = false) {
+      const active = document.activeElement;
+      const setVal = (id, v) => {
+        const node = el(id);
+        if (!node) return;
+        if (skipFocused && node === active) return;
+        if (node.type === 'checkbox') node.checked = Boolean(v);
+        else node.value = v;
+      };
+
+      setVal('pillIn', state.pill);
+      setVal('autoGreetIn', state.autoGreet);
+      el('pillIn').disabled = state.autoGreet;
+      setVal('titleIn', state.title);
+      setVal('leadIn', state.lead);
+      setVal('footerLinesIn', state.footerLines.join('\n'));
+      setVal('dimIn', state.dim);
+      setVal('fontScaleIn', state.fontScale);
+      setVal('motionModeIn', state.motionMode);
+      setVal('motionDurationIn', state.motionDuration);
+      setVal('fxModeIn', state.fxMode);
+      setVal('fxStrengthIn', state.fxStrength);
+      setVal('fxSpeedIn', state.fxSpeed);
+      setVal('fxScaleIn', state.fxScale);
+      setVal('fxLayerIn', state.fxLayer);
+      setVal('glowToggleIn', state.showGlow);
+      setVal('liteModeIn', state.liteMode);
+      setVal('guideToggleIn', showGuide);
+      setVal('boxStyleIn', state.boxStyle);
+      setVal('cardPosIn', state.cardPos);
+      setVal('showClockIn', state.showClock);
+      setVal('showHijriIn', state.showHijri);
+      setVal('tzIn', state.tz);
+      setVal('intervalIn', String(state.interval));
+      setVal('spotlightSecIn', String(state.spotlightSec));
+      setVal('safeTopIn', state.safeTop);
+      setVal('safeBottomIn', state.safeBottom);
+      setVal('safeRightIn', state.safeRight);
+      setVal('extraBlockIn', state.extraBlock);
+
+      updateQuickButtons();
+      if (!skipFocused) {
+        syncSlideEditor();
+        loadPresetEditor();
+      } else {
+        renderSlideList();
+      }
+    }
+
+    function buildCardDom() {
+      const titleEl = el('cardTitleOut');
+      const arabicEl = el('cardArabicOut');
+      const listEl = el('cardListOut');
+      const tagEl = el('queueTag');
+      const barWrap = el('spotlightBarWrap');
+
+      listEl.textContent = '';
+
+      if (viewerOverride) {
+        tagEl.textContent = queue.length ? `SOROTAN DOA • ANTRE ${queue.length}` : 'SOROTAN DOA';
+        tagEl.classList.add('show');
+        titleEl.textContent = viewerOverride.title;
+        arabicEl.textContent = '';
+        arabicEl.classList.remove('show');
+        const li = document.createElement('li');
+        li.textContent = viewerOverride.text;
+        listEl.appendChild(li);
+        barWrap.classList.add('show');
+        updateSpotlightBar();
+      } else {
+        tagEl.classList.remove('show');
+        barWrap.classList.remove('show');
+        clampSlideIndices();
+        const cur = state.slides[liveIdx];
+        titleEl.textContent = (cur.title || '').trim() || 'Slide Doa';
+        if (cur.arabic && cur.arabic.trim()) {
+          arabicEl.textContent = cur.arabic.trim();
+          arabicEl.classList.add('show');
+        } else {
+          arabicEl.textContent = '';
+          arabicEl.classList.remove('show');
+        }
+        const safeItems = (cur.items && cur.items.length)
+          ? cur.items
+          : ['• Semoga selalu dalam lindungan-Nya'];
+        for (const item of safeItems) {
+          const li = document.createElement('li');
+          li.textContent = item;
+          listEl.appendChild(li);
+        }
+      }
+    }
+
+    let swapTimer = null;
+    function renderCard(animate = true) {
+      const card = el('card');
+      clearTimeout(swapTimer);
+      if (!animate || state.liteMode) {
+        card.classList.remove('swapping');
+        buildCardDom();
+        return;
+      }
+      card.classList.add('swapping');
+      swapTimer = setTimeout(() => {
+        buildCardDom();
+        card.classList.remove('swapping');
+      }, 200);
+    }
+
+    function updateSpotlightBar() {
+      const bar = el('spotlightBar');
+      if (!viewerOverride || spotlightTotalSec <= 0) {
+        bar.style.width = '0%';
+        return;
+      }
+      const pct = Math.max(0, Math.min(100, (remainingSec / spotlightTotalSec) * 100));
+      bar.style.width = pct.toFixed(1) + '%';
+    }
+
+    function stopSpotlight() {
+      clearInterval(spotlightTimer);
+      spotlightTimer = null;
+      remainingSec = 0;
+      el('countdownOut').textContent = '';
+      el('spotlightBarWrap').classList.remove('show');
+    }
+
+    function addLogEntry(title, text) {
+      const timeStr = new Date().toTimeString().slice(0, 5);
+      readLog.unshift({ time: timeStr, title, text });
+      if (readLog.length > 200) readLog.length = 200;
+      renderLogSummary();
+    }
+
+    function renderLogSummary() {
+      el('logHeaderOut').textContent = `Riwayat Dibacakan (${readLog.length})`;
+      if (!readLog.length) {
+        el('logPreviewOut').textContent = 'Belum ada doa yang ditayangkan sesi ini.';
+        return;
+      }
+      const latest = readLog.slice(0, 3).map(x => `[${x.time}] ${x.title}`).join(' • ');
+      el('logPreviewOut').textContent = 'Terakhir: ' + latest;
+    }
+
+    function triggerSpotlight(title, text, recordLog = true) {
+      const sec = clampNum(el('spotlightSecIn').value || state.spotlightSec, 5, 180, 30);
+      state.spotlightSec = sec;
+      save();
+      viewerOverride = { title, text };
+      spotlightTotalSec = sec;
+      remainingSec = sec;
+      renderCard(true);
+      if (recordLog) addLogEntry(title, text);
+
+      clearInterval(spotlightTimer);
+      el('countdownOut').textContent = paused ? `Dijeda (${remainingSec} dtk)` : `Sisa ${remainingSec} dtk`;
+      spotlightTimer = setInterval(() => {
+        if (paused) {
+          el('countdownOut').textContent = `Dijeda (${remainingSec} dtk)`;
+          return;
+        }
+        remainingSec -= 1;
+        updateSpotlightBar();
+        if (remainingSec <= 0) {
+          stopSpotlight();
+          if (queue.length > 0) {
+            const nxt = queue.shift();
+            renderQueue();
+            triggerSpotlight(nxt.title, nxt.text, true);
+          } else {
+            viewerOverride = null;
+            renderCard(true);
+            startTimers();
+          }
+        } else {
+          el('countdownOut').textContent = `Sisa ${remainingSec} dtk`;
+        }
+      }, 1000);
+    }
+
+    function renderQueue() {
+      const box = el('queueListOut');
+      box.textContent = '';
+      el('queueHeaderOut').textContent = `Antrean Doa (${queue.length})`;
+      el('nextQueueBtn').textContent = `Antrean (${queue.length})`;
+      el('playNextQueueBtn').disabled = queue.length === 0;
+      el('clearQueueBtn').disabled = queue.length === 0;
+
+      if (!queue.length) {
+        const empty = document.createElement('p');
+        empty.className = 'hint';
+        empty.textContent = 'Antrean kosong. Tambahkan doa penonton lewat tombol "+ Antrean".';
+        box.appendChild(empty);
+        return;
+      }
+
+      queue.forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = 'queue-item';
+        const txt = document.createElement('div');
+        txt.className = 'queue-text';
+        const b = document.createElement('b');
+        b.textContent = `${i + 1}. ${item.title}: `;
+        txt.appendChild(b);
+        txt.appendChild(document.createTextNode(item.text));
+
+        const btns = document.createElement('div');
+        btns.className = 'queue-btns';
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.textContent = '▶';
+        playBtn.title = 'Tayangkan sekarang';
+        playBtn.addEventListener('click', () => {
+          queue.splice(i, 1);
+          renderQueue();
+          triggerSpotlight(item.title, item.text, true);
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Hapus dari antrean';
+        delBtn.addEventListener('click', () => {
+          queue.splice(i, 1);
+          renderQueue();
+        });
+        btns.appendChild(playBtn);
+        btns.appendChild(delBtn);
+
+        row.appendChild(txt);
+        row.appendChild(btns);
+        box.appendChild(row);
+      });
+    }
+
+    function playNextFromQueue() {
+      if (!queue.length) {
+        notify('Antrean doa masih kosong.');
+        return;
+      }
+      const nxt = queue.shift();
+      renderQueue();
+      triggerSpotlight(nxt.title, nxt.text, true);
+    }
+
+    function startTimers() {
+      clearInterval(slideTimer);
+      clearInterval(footerTimer);
+      if (paused) return;
+
+      slideTimer = setInterval(() => {
+        if (!viewerOverride) {
+          liveIdx = (liveIdx + 1) % state.slides.length;
+          renderCard(true);
+          renderSlideList();
+        }
+      }, clampNum(state.interval, 12000, 60000, 25000));
+
+      footerTimer = setInterval(() => {
+        if (state.footerLines.length <= 1) return;
+        const f = el('footerOut');
+        if (state.liteMode) {
+          footerIdx = (footerIdx + 1) % state.footerLines.length;
+          f.textContent = state.footerLines[footerIdx];
+          return;
+        }
+        f.classList.add('swapping');
+        setTimeout(() => {
+          footerIdx = (footerIdx + 1) % state.footerLines.length;
+          f.textContent = state.footerLines[footerIdx];
+          f.classList.remove('swapping');
+        }, 200);
+      }, 18000);
+    }
+
+    function togglePause() {
+      paused = !paused;
+      el('pauseBtn').textContent = paused ? 'Resume' : 'Pause';
+      el('stage').classList.toggle('paused', paused);
+      el('bg').classList.toggle('paused', paused);
+      if (viewerOverride && remainingSec > 0) {
+        el('countdownOut').textContent = paused ? `Dijeda (${remainingSec} dtk)` : `Sisa ${remainingSec} dtk`;
+      }
+      startTimers();
+      ensureParticlesRunning();
+    }
+
+    function hideForLive() {
+      el('fab').classList.add('hidden');
+      el('drawer').classList.add('hidden');
+      if (showGuide) {
+        showGuide = false;
+        el('stage').classList.remove('show-guide');
+        el('guideToggleIn').checked = false;
+        el('guideQuickBtn').classList.remove('active-toggle');
+      }
+    }
+
+    function toggleLiveMode() {
+      const hiddenNow = el('fab').classList.contains('hidden');
+      if (hiddenNow) {
+        el('fab').classList.remove('hidden');
+        notify('Panel kontrol ditampilkan (tekan H lagi untuk Mode Live).');
+      } else {
+        hideForLive();
+      }
+    }
+
+    /* ================= INPUT & VALIDASI DOA PENONTON ================= */
+    function readAndValidateViewerPrayer() {
+      const nameRes = checkTextSafety(el('viewerNameIn').value, 28);
+      const prayerRes = checkTextSafety(el('viewerPrayerIn').value, 120);
+      if (!prayerRes.value) {
+        setStatus('filterStatus', 'Isi doa masih kosong.', 'warn');
+        return null;
+      }
+      if (!nameRes.ok) {
+        setStatus('filterStatus', 'Nama — ' + nameRes.reason, 'err');
+        return null;
+      }
+      if (!prayerRes.ok) {
+        setStatus('filterStatus', prayerRes.reason, 'err');
+        return null;
+      }
+      const title = nameRes.value ? `Doa dari ${nameRes.value}` : 'Doa Penonton';
+      const text = `“${prayerRes.value}”`;
+      // Anti-duplikat ringan dengan antrean / yang sedang tampil
+      const keyNorm = (title + '\n' + text).toLowerCase();
+      const dupInQueue = queue.some(q => (q.title + '\n' + q.text).toLowerCase() === keyNorm);
+      const dupNow = viewerOverride && (viewerOverride.title + '\n' + viewerOverride.text).toLowerCase() === keyNorm;
+      if (dupInQueue || dupNow) {
+        setStatus('filterStatus', 'Doa yang sama sudah ada di layar/antrean.', 'warn');
+        return null;
+      }
+      return { title, text };
+    }
+
+    function clearViewerForm() {
+      el('viewerNameIn').value = '';
+      el('viewerPrayerIn').value = '';
+      el('charCountOut').textContent = '0/120 karakter';
+    }
+
+    /* ================= KOMPRESI GAMBAR LATAR ================= */
+    function compressUploadedImage(file, callback) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1080;
+          const maxH = 1920;
+          let { width, height } = img;
+          const ratio = Math.min(maxW / width, maxH / height, 1);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+          const c = document.createElement('canvas');
+          c.width = width;
+          c.height = height;
+          const cctx = c.getContext('2d');
+          cctx.drawImage(img, 0, 0, width, height);
+          let outData = c.toDataURL('image/jpeg', 0.84);
+          if (outData.length > MAX_BG_DATA_LEN) {
+            outData = c.toDataURL('image/jpeg', 0.68);
+          }
+          if (!isSafeBgData(outData)) {
+            setStatus('bgStatusOut', 'Ukuran gambar masih terlalu besar setelah kompresi. Gunakan gambar lebih kecil.', 'err');
+            return;
+          }
+          callback(outData, width, height);
+        };
+        img.onerror = () => setStatus('bgStatusOut', 'File gambar tidak bisa dibaca.', 'err');
+        img.src = String(reader.result || '');
+      };
+      reader.onerror = () => setStatus('bgStatusOut', 'Gagal membaca file gambar.', 'err');
+      reader.readAsDataURL(file);
+    }
+
+    /* ================= AUDIO LOKAL + GERIMIS SINTETIS (WEB AUDIO API) ================= */
+    let audioEl = null;
+    let audioBlobUrl = null;
+    let audioCtx = null;
+    let rainSource = null;
+    let rainGain = null;
+    let audioSourceNode = null;
+    let analyser = null;
+    let micStream = null;
+    let micSourceNode = null;
+    let eqRafId = null;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) {
+          setStatus('audioStatusOut', 'Browser tidak mendukung Web Audio API.', 'err');
+          return null;
+        }
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function startRainSynth() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      stopRainSynth();
+      // Pink/brown noise lembut agar terdengar seperti gerimis malam hangat
+      const bufferSize = ctx.sampleRate * 3;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + (0.04 * white)) / 1.04;
+        lastOut = output[i];
+        output[i] *= 2.8;
+      }
+      rainSource = ctx.createBufferSource();
+      rainSource.buffer = noiseBuffer;
+      rainSource.loop = true;
+
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = 380;
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 2400;
+
+      rainGain = ctx.createGain();
+      rainGain.gain.value = clampNum(el('rainVolIn').value, 0, 0.6, 0.18);
+
+      rainSource.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(rainGain);
+      rainGain.connect(ctx.destination);
+      rainSource.start();
+    }
+
+    function stopRainSynth() {
+      if (rainSource) {
+        try { rainSource.stop(); } catch (_) {}
+        try { rainSource.disconnect(); } catch (_) {}
+        rainSource = null;
+      }
+      if (rainGain) {
+        try { rainGain.disconnect(); } catch (_) {}
+        rainGain = null;
+      }
+    }
+
+    function stopEqLoop() {
+      eqToken += 1;
+      cancelAnimationFrame(eqRafId);
+      eqRafId = null;
+      el('eqBars').classList.remove('active');
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (micSourceNode) {
+        try { micSourceNode.disconnect(); } catch (_) {}
+        micSourceNode = null;
+      }
+    }
+
+    function startEqVisual() {
+      if (!analyser) return;
+      const bars = Array.from(el('eqBars').children);
+      el('eqBars').classList.add('active');
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      let last = 0;
+      const tick = (ts) => {
+        if (!analyser) return;
+        eqRafId = requestAnimationFrame(tick);
+        if (ts - last < 70) return;
+        last = ts;
+        analyser.getByteFrequencyData(data);
+        bars.forEach((b, i) => {
+          const val = data[i * 2 + 1] || 0;
+          const h = Math.max(2, Math.round((val / 255) * 11));
+          b.style.height = h + 'px';
+        });
+      };
+      eqRafId = requestAnimationFrame(tick);
+    }
+
+    async function applyEqMode() {
+      stopEqLoop();
+      const token = eqToken;
+      const mode = el('eqModeIn').value;
+      if (mode === 'off') {
+        setStatus('audioStatusOut', '');
+        return;
+      }
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      if (mode === 'audio') {
+        if (!audioEl) {
+          setStatus('audioStatusOut', 'Pilih file audio lokal terlebih dulu agar gelombang aktif.', 'warn');
+          return;
+        }
+        if (!analyser) {
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 64;
+        }
+        if (!audioSourceNode) {
+          audioSourceNode = ctx.createMediaElementSource(audioEl);
+          audioSourceNode.connect(analyser);
+          analyser.connect(ctx.destination);
+        }
+        startEqVisual();
+        setStatus('audioStatusOut', 'Gelombang suara mengikuti audio lokal.', 'ok');
+      } else if (mode === 'mic') {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setStatus('audioStatusOut', 'Browser tidak mendukung akses mikrofon di mode ini.', 'err');
+          el('eqModeIn').value = 'off';
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          if (token !== eqToken || el('eqModeIn').value !== 'mic') {
+            stream.getTracks().forEach(t => t.stop());
+            return;
+          }
+          micStream = stream;
+          if (!analyser) {
+            analyser = ctx.createAnalyser();
+            analyser.fftSize = 64;
+          }
+          micSourceNode = ctx.createMediaStreamSource(micStream);
+          micSourceNode.connect(analyser);
+          startEqVisual();
+          setStatus('audioStatusOut', 'Gelombang suara mengikuti mikrofon.', 'ok');
+        } catch (_) {
+          if (token !== eqToken) return;
+          setStatus('audioStatusOut', 'Izin mikrofon ditolak atau tidak tersedia.', 'err');
+          el('eqModeIn').value = 'off';
+        }
+      }
+    }
+
+    /* ================= EFEK KANVAS v3 (SKALA OTOMATIS, SPRITE GLOW RINGAN, DELTA-TIME) ================= */
+    const canvas = el('fx');
+    const cctx = canvas.getContext('2d');
+    let cw = 540, ch = 960;
+    let baseScale = 1;
+    let rafId = null;
+    let lastDraw = 0;
+
+    // Pre-render sprite cahaya 1x di memori (tanpa shadowBlur per frame -> super ringan di RAM 4 GB)
+    function makeOrbSprite(size, stops) {
+      const oc = document.createElement('canvas');
+      oc.width = size;
+      oc.height = size;
+      const ox = oc.getContext('2d');
+      const mid = size / 2;
+      const g = ox.createRadialGradient(mid, mid, 0, mid, mid, mid);
+      for (const [offset, color] of stops) g.addColorStop(offset, color);
+      ox.fillStyle = g;
+      ox.fillRect(0, 0, size, size);
+      return oc;
+    }
+
+    function makeFlareSprite(size) {
+      const oc = document.createElement('canvas');
+      oc.width = size;
+      oc.height = size;
+      const ox = oc.getContext('2d');
+      const mid = size / 2;
+      const core = ox.createRadialGradient(mid, mid, 0, mid, mid, mid * 0.7);
+      core.addColorStop(0.00, 'rgba(255, 255, 255, 1.00)');
+      core.addColorStop(0.18, 'rgba(255, 246, 212, 0.85)');
+      core.addColorStop(0.45, 'rgba(220, 234, 255, 0.28)');
+      core.addColorStop(1.00, 'rgba(220, 234, 255, 0.00)');
+      ox.fillStyle = core;
+      ox.fillRect(0, 0, size, size);
+
+      ox.fillStyle = 'rgba(255, 252, 236, 0.90)';
+      ox.beginPath();
+      ox.ellipse(mid, mid, mid * 0.92, Math.max(1.2, size * 0.032), 0, 0, Math.PI * 2);
+      ox.fill();
+      ox.beginPath();
+      ox.ellipse(mid, mid, Math.max(1.2, size * 0.032), mid * 0.92, 0, 0, Math.PI * 2);
+      ox.fill();
+      return oc;
+    }
+
+    const goldSprite = makeOrbSprite(64, [
+      [0.00, 'rgba(255, 252, 224, 1.00)'],
+      [0.16, 'rgba(255, 228, 138, 0.92)'],
+      [0.42, 'rgba(246, 192, 78, 0.42)'],
+      [0.72, 'rgba(246, 174, 58, 0.12)'],
+      [1.00, 'rgba(246, 174, 58, 0.00)']
+    ]);
+    const whiteSprite = makeOrbSprite(48, [
+      [0.00, 'rgba(255, 255, 255, 1.00)'],
+      [0.24, 'rgba(240, 246, 255, 0.78)'],
+      [0.58, 'rgba(190, 214, 255, 0.22)'],
+      [1.00, 'rgba(190, 214, 255, 0.00)']
+    ]);
+    const flareSprite = makeFlareSprite(64);
+
+    function resizeCanvas() {
+      const stage = el('stage');
+      const dpr = Math.min(window.devicePixelRatio || 1, state.liteMode ? 1 : 1.5);
+      const w = stage.clientWidth || 540;
+      const h = stage.clientHeight || 960;
+      cw = w;
+      ch = h;
+      baseScale = Math.max(0.72, Math.min(2.4, w / 540));
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (paused && state.fxMode !== 'none') renderParticlesFrame(0);
+    }
+
+    // Bintang kelip & kilau 4-sudut di langit atas
+    const stars = Array.from({ length: 28 }, (_, i) => ({
+      x: Math.random() * 0.96 + 0.02,
+      y: Math.random() * 0.46 + 0.02,
+      size: (i < 10) ? (Math.random() * 10 + 15) : (Math.random() * 6 + 6.5),
+      flare: i < 10,
+      p: Math.random() * Math.PI * 2,
+      spd: Math.random() * 1.9 + 1.15
+    }));
+
+    // Kunang / cahaya emas 2 lapis kedalaman (tersebar merata dari bawah ke atas)
+    const embers = Array.from({ length: 30 }, (_, i) => {
+      const near = i < 11;
+      return {
+        x: Math.random() * 0.96 + 0.02,
+        y: Math.random() * 0.96 + 0.02,
+        size: near ? (Math.random() * 11 + 19) : (Math.random() * 6.5 + 9.5),
+        vy: near ? (Math.random() * 0.055 + 0.092) : (Math.random() * 0.036 + 0.048),
+        swayAmp: near ? (Math.random() * 0.022 + 0.012) : (Math.random() * 0.014 + 0.007),
+        swaySpd: Math.random() * 1.3 + 0.75,
+        p: Math.random() * Math.PI * 2,
+        twinkleSpd: Math.random() * 2.2 + 1.4,
+        near
+      };
+    });
+
+    // Gerimis malam miring 2 lapis (berbentuk garis tipis runcing, bukan titik bulat)
+    const drops = Array.from({ length: 72 }, (_, i) => {
+      const near = i < 26;
+      return {
+        x: Math.random() * 1.16,
+        y: Math.random(),
+        len: near ? (Math.random() * 26 + 38) : (Math.random() * 15 + 20),
+        vy: near ? (Math.random() * 0.24 + 0.62) : (Math.random() * 0.16 + 0.38),
+        w: near ? 1.85 : 1.05,
+        a: near ? (Math.random() * 0.20 + 0.38) : (Math.random() * 0.14 + 0.20),
+        near
+      };
+    });
+
+    // Bintang jatuh halus sesekali di langit malam
+    const meteor = {
+      active: false,
+      x: 0.85,
+      y: 0.12,
+      vx: -0.46,
+      vy: 0.18,
+      life: 0,
+      maxLife: 1.05,
+      cooldown: 3.5
+    };
+
+    function getFxParams() {
+      const strength = state.fxStrength === 'soft' ? 0.72 : (state.fxStrength === 'strong' ? 1.38 : 1.0);
+      const speed = state.fxSpeed === 'slow' ? 0.68 : (state.fxSpeed === 'fast' ? 1.45 : 1.0);
+      const userScale = clampNum(state.fxScale, 0.75, 1.8, 1.0);
+      return { strength, speed, pxScale: baseScale * userScale };
+    }
+
+    function renderParticlesFrame(dtRaw) {
+      const { strength, speed, pxScale } = getFxParams();
+      const dt = dtRaw * speed;
+
+      cctx.clearRect(0, 0, cw, ch);
+
+      const showStars = state.fxMode === 'stars' || state.fxMode === 'combo';
+      const showEmbers = state.fxMode === 'stars' || state.fxMode === 'combo' || state.fxMode === 'fireflies';
+      const showDrizzle = state.fxMode === 'drizzle' || state.fxMode === 'combo';
+
+      // 1. Gerimis miring berlapis (source-over agar tetap kontras di atas kubah & lentera terang)
+      if (showDrizzle) {
+        cctx.globalCompositeOperation = 'source-over';
+        cctx.lineCap = 'round';
+        const count = state.liteMode
+          ? (state.fxMode === 'drizzle' ? 44 : 32)
+          : (state.fxMode === 'drizzle' ? 72 : 52);
+        const slope = 0.20;
+
+        for (let i = 0; i < count; i++) {
+          const d = drops[i];
+          if (dt > 0) {
+            d.y += d.vy * dt;
+            d.x -= d.vy * slope * dt;
+            if (d.y > 1.06) { d.y = -0.08 - Math.random() * 0.08; d.x = Math.random() * 1.24; }
+            if (d.x < -0.10) { d.x = 1.10; }
+          }
+          const len = d.len * pxScale;
+          const x1 = d.x * cw;
+          const y1 = d.y * ch;
+          const xm = x1 - len * slope * 0.55;
+          const ym = y1 + len * 0.55;
+          const x2 = x1 - len * slope;
+          const y2 = y1 + len;
+          const a = Math.min(0.85, d.a * strength);
+
+          // Ekor lembut (faint) + ujung depan tajam (terang) tanpa alokasi gradient per drop
+          cctx.lineWidth = Math.max(0.9, d.w * pxScale * 0.85);
+          cctx.strokeStyle = `rgba(216, 232, 255, ${(a * 0.36).toFixed(2)})`;
+          cctx.beginPath();
+          cctx.moveTo(x1, y1);
+          cctx.lineTo(xm, ym);
+          cctx.stroke();
+
+          cctx.lineWidth = Math.max(1.1, d.w * pxScale);
+          cctx.strokeStyle = `rgba(236, 245, 255, ${a.toFixed(2)})`;
+          cctx.beginPath();
+          cctx.moveTo(xm, ym);
+          cctx.lineTo(x2, y2);
+          cctx.stroke();
+        }
+      }
+
+      // 2. Bintang kelip, bintang jatuh & kunang emas (screen blend -> berpendar halus tanpa kotak gelap)
+      if (showStars || showEmbers) {
+        cctx.globalCompositeOperation = 'screen';
+      }
+
+      if (showStars) {
+        const starCount = state.liteMode ? 18 : stars.length;
+        for (let i = 0; i < starCount; i++) {
+          const st = stars[i];
+          if (dt > 0) st.p += st.spd * dt;
+          const wave = 0.5 + 0.5 * Math.sin(st.p);
+          const alpha = Math.min(1, (0.24 + 0.76 * wave * wave) * strength);
+          const drawSize = st.size * pxScale * (0.82 + 0.34 * wave);
+          const sprite = st.flare ? flareSprite : whiteSprite;
+          cctx.globalAlpha = alpha;
+          cctx.drawImage(sprite, st.x * cw - drawSize * 0.5, st.y * ch - drawSize * 0.5, drawSize, drawSize);
+        }
+
+        // Bintang jatuh lembut berkala di langit malam atas
+        if (dt > 0) {
+          if (!meteor.active) {
+            meteor.cooldown -= dt;
+            if (meteor.cooldown <= 0) {
+              meteor.active = true;
+              meteor.life = 0;
+              meteor.maxLife = 0.85 + Math.random() * 0.45;
+              meteor.x = 0.58 + Math.random() * 0.38;
+              meteor.y = 0.05 + Math.random() * 0.16;
+              meteor.vx = -(0.38 + Math.random() * 0.18);
+              meteor.vy = 0.14 + Math.random() * 0.08;
+            }
+          } else {
+            meteor.life += dt;
+            meteor.x += meteor.vx * dt;
+            meteor.y += meteor.vy * dt;
+            if (meteor.life >= meteor.maxLife || meteor.x < -0.15) {
+              meteor.active = false;
+              meteor.cooldown = 5.0 + Math.random() * 4.5;
+            }
+          }
+        }
+        if (meteor.active) {
+          const prog = meteor.life / meteor.maxLife;
+          const fade = Math.sin(prog * Math.PI);
+          const headX = meteor.x * cw;
+          const headY = meteor.y * ch;
+          const tailLen = 88 * pxScale;
+          const mag = Math.hypot(meteor.vx, meteor.vy) || 1;
+          const tailX = headX - (meteor.vx / mag) * tailLen;
+          const tailY = headY - (meteor.vy / mag) * tailLen;
+
+          const grad = cctx.createLinearGradient(headX, headY, tailX, tailY);
+          grad.addColorStop(0, `rgba(255, 252, 234, ${Math.min(1, 0.92 * fade * strength).toFixed(2)})`);
+          grad.addColorStop(0.35, `rgba(246, 227, 166, ${Math.min(1, 0.42 * fade * strength).toFixed(2)})`);
+          grad.addColorStop(1, 'rgba(246, 227, 166, 0)');
+          cctx.globalAlpha = 1;
+          cctx.strokeStyle = grad;
+          cctx.lineWidth = Math.max(1.5, 2.2 * pxScale);
+          cctx.lineCap = 'round';
+          cctx.beginPath();
+          cctx.moveTo(headX, headY);
+          cctx.lineTo(tailX, tailY);
+          cctx.stroke();
+
+          const headSize = 14 * pxScale;
+          cctx.globalAlpha = Math.min(1, fade * strength);
+          cctx.drawImage(flareSprite, headX - headSize * 0.5, headY - headSize * 0.5, headSize, headSize);
+        }
+      }
+
+      if (showEmbers) {
+        const emberCount = state.liteMode
+          ? (state.fxMode === 'fireflies' ? 22 : 18)
+          : embers.length;
+        for (let i = 0; i < emberCount; i++) {
+          const e = embers[i];
+          if (dt > 0) {
+            e.p += e.twinkleSpd * dt;
+            e.y -= e.vy * dt;
+            e.x += Math.sin(e.p * e.swaySpd) * e.swayAmp * dt;
+            if (e.y < -0.05) { e.y = 1.04 + Math.random() * 0.04; e.x = Math.random() * 0.96 + 0.02; }
+            if (e.x < -0.04) e.x = 1.02;
+            if (e.x > 1.04) e.x = -0.02;
+          }
+          const wave = 0.5 + 0.5 * Math.sin(e.p);
+          const baseAlpha = e.near ? (0.48 + 0.52 * wave) : (0.34 + 0.52 * wave);
+          const alpha = Math.min(1, baseAlpha * strength);
+          const drawSize = e.size * pxScale * (0.86 + 0.28 * wave);
+          cctx.globalAlpha = alpha;
+          cctx.drawImage(goldSprite, e.x * cw - drawSize * 0.5, e.y * ch - drawSize * 0.5, drawSize, drawSize);
+        }
+      }
+
+      cctx.globalAlpha = 1;
+      cctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawFrame(ts) {
+      if (paused || document.hidden || state.fxMode === 'none') {
+        rafId = null;
+        return;
+      }
+      rafId = requestAnimationFrame(drawFrame);
+      const minStep = state.liteMode ? 48 : 30; // ~20 FPS (Mode Ringan) / ~33 FPS (Normal)
+      if (!lastDraw) {
+        lastDraw = ts;
+        renderParticlesFrame(0.016);
+        return;
+      }
+      const rawElapsed = ts - lastDraw;
+      if (rawElapsed < minStep) return;
+      const dt = Math.min(0.06, Math.max(0.008, rawElapsed / 1000));
+      lastDraw = ts;
+      renderParticlesFrame(dt);
+    }
+
+    function ensureParticlesRunning() {
+      if (state.fxMode === 'none') {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        lastDraw = 0;
+        cctx.clearRect(0, 0, cw, ch);
+        return;
+      }
+      if (paused) {
+        renderParticlesFrame(0);
+        return;
+      }
+      if (!document.hidden && !rafId) {
+        lastDraw = 0;
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    }
+
+    /* ================= EVENT BINDINGS ================= */
+    // Tab Switching
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active-tab', b === btn));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${target}`));
+      });
+    });
+
+    // Quick presets (dinamis & dapat diedit)
+    document.querySelectorAll('[data-quick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-quick'));
+        const preset = state.quickPresets[i];
+        if (preset) triggerSpotlight(preset.title, `“${preset.text}”`, true);
+      });
+    });
+
+    el('presetEditIdxIn').addEventListener('change', () => {
+      editPresetIdx = clampNum(el('presetEditIdxIn').value, 0, state.quickPresets.length - 1, 0);
+      loadPresetEditor();
+      setStatus('presetStatusOut', '');
+    });
+
+    el('savePresetBtn').addEventListener('click', () => {
+      const label = el('presetLabelIn').value.replace(/\s+/g, ' ').trim().slice(0, 20);
+      const title = el('presetTitleIn').value.replace(/\s+/g, ' ').trim().slice(0, 50);
+      const text = el('presetTextIn').value.replace(/\s+/g, ' ').trim().slice(0, 160);
+      if (!label || !title || !text) {
+        setStatus('presetStatusOut', 'Label, judul, dan isi doa wajib diisi.', 'warn');
+        return;
+      }
+      const check = checkTextSafety(`${label} | ${title} | ${text}`, 300);
+      if (!check.ok) {
+        setStatus('presetStatusOut', 'Ditolak — ' + check.reason, 'err');
+        return;
+      }
+      state.quickPresets[editPresetIdx] = { label, title, text };
+      updateQuickButtons();
+      if (save()) {
+        setStatus('presetStatusOut', `Slot Alt+${editPresetIdx + 1} tersimpan.`, 'ok');
+      }
+    });
+
+    el('resetOnePresetBtn').addEventListener('click', () => {
+      const def = DEFAULT_QUICK_PRESETS[editPresetIdx];
+      state.quickPresets[editPresetIdx] = { label: def.label, title: def.title, text: def.text };
+      updateQuickButtons();
+      loadPresetEditor();
+      if (save()) {
+        setStatus('presetStatusOut', `Slot Alt+${editPresetIdx + 1} dikembalikan ke default.`, 'ok');
+      }
+    });
+
+    el('resetAllPresetsBtn').addEventListener('click', () => {
+      armConfirm(
+        'resetPresets',
+        el('resetAllPresetsBtn'),
+        'presetStatusOut',
+        'Klik lagi: Reset 5 Preset!',
+        '↺ Reset 5 Preset',
+        'Konfirmasi: klik lagi dalam 4 dtk untuk reset 5 sorotan cepat.',
+        () => {
+          state.quickPresets = cloneDefaultPresets();
+          updateQuickButtons();
+          loadPresetEditor();
+          if (save()) setStatus('presetStatusOut', '5 sorotan cepat dikembalikan ke bawaan.', 'ok');
+        }
+      );
+    });
+
+    el('spotlightSecIn').addEventListener('change', () => {
+      state.spotlightSec = clampNum(el('spotlightSecIn').value, 5, 180, 30);
+      el('spotlightSecIn').value = String(state.spotlightSec);
+      save();
+    });
+
+    el('viewerPrayerIn').addEventListener('input', () => {
+      el('charCountOut').textContent = `${el('viewerPrayerIn').value.length}/120 karakter`;
+    });
+
+    el('viewerPrayerIn').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        el('showViewerBtn').click();
+      }
+    });
+
+    el('showViewerBtn').addEventListener('click', () => {
+      const valid = readAndValidateViewerPrayer();
+      if (!valid) return;
+      setStatus('filterStatus', 'Lolos filter — sedang tayang.', 'ok');
+      triggerSpotlight(valid.title, valid.text, true);
+      clearViewerForm();
+    });
+
+    el('enqueueViewerBtn').addEventListener('click', () => {
+      const valid = readAndValidateViewerPrayer();
+      if (!valid) return;
+      queue.push(valid);
+      renderQueue();
+      setStatus('filterStatus', `Masuk antrean #${queue.length}.`, 'ok');
+      clearViewerForm();
+    });
+
+    el('clearViewerBtn').addEventListener('click', () => {
+      stopSpotlight();
+      viewerOverride = null;
+      setStatus('filterStatus', '');
+      renderCard(true);
+      startTimers();
+    });
+
+    el('playNextQueueBtn').addEventListener('click', playNextFromQueue);
+    el('nextQueueBtn').addEventListener('click', playNextFromQueue);
+    el('clearQueueBtn').addEventListener('click', () => {
+      queue = [];
+      renderQueue();
+    });
+
+    el('exportLogBtn').addEventListener('click', () => {
+      if (!readLog.length) {
+        notify('Belum ada riwayat doa untuk diekspor.');
+        return;
+      }
+      const lines = readLog.slice().reverse().map(x => `[${x.time}] ${x.title} — ${x.text}`).join('\r\n');
+      const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `riwayat_doa_${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    el('clearLogBtn').addEventListener('click', () => {
+      readLog = [];
+      renderLogSummary();
+    });
+
+    // Visual inputs
+    el('bgFile').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      compressUploadedImage(f, (dataUrl, w, h) => {
+        state.bgData = dataUrl;
+        state.showGlow = false; // auto-matikan glow agar posisi lentera bg.jpg tidak salah tempat
+        el('glowToggleIn').checked = false;
+        applyVisuals();
+        const saved = save();
+        if (saved) {
+          setStatus('bgStatusOut', `Latar kustom aktif (${w}×${h}, terkompres ~${Math.round(dataUrl.length * 0.75 / 1024)} KB).`, 'ok');
+        }
+      });
+    });
+
+    el('resetBg').addEventListener('click', () => {
+      state.bgData = '';
+      state.showGlow = true;
+      el('glowToggleIn').checked = true;
+      applyVisuals();
+      save();
+      setStatus('bgStatusOut', 'Kembali menggunakan bg.jpg lokal.', 'ok');
+    });
+
+    const visualBindings = [
+      ['motionModeIn', 'motionMode'],
+      ['motionDurationIn', 'motionDuration'],
+      ['fxModeIn', 'fxMode'],
+      ['fxStrengthIn', 'fxStrength'],
+      ['fxSpeedIn', 'fxSpeed'],
+      ['fxScaleIn', 'fxScale'],
+      ['fxLayerIn', 'fxLayer'],
+      ['boxStyleIn', 'boxStyle'],
+      ['cardPosIn', 'cardPos'],
+      ['dimIn', 'dim'],
+      ['fontScaleIn', 'fontScale'],
+      ['safeTopIn', 'safeTop'],
+      ['safeBottomIn', 'safeBottom'],
+      ['safeRightIn', 'safeRight'],
+      ['tzIn', 'tz']
+    ];
+    visualBindings.forEach(([id, key]) => {
+      el(id).addEventListener('change', () => {
+        state[key] = el(id).value;
+        applyVisuals();
+        save();
+      });
+    });
+
+    el('glowToggleIn').addEventListener('change', () => { state.showGlow = el('glowToggleIn').checked; applyVisuals(); save(); });
+    el('liteModeIn').addEventListener('change', () => { state.liteMode = el('liteModeIn').checked; resizeCanvas(); applyVisuals(); save(); });
+    el('showClockIn').addEventListener('change', () => { state.showClock = el('showClockIn').checked; updateClockAndSession(); save(); });
+    el('showHijriIn').addEventListener('change', () => { state.showHijri = el('showHijriIn').checked; updateClockAndSession(); save(); });
+
+    el('resetVisualBtn').addEventListener('click', () => {
+      armConfirm(
+        'resetVisual',
+        el('resetVisualBtn'),
+        'visualResetStatus',
+        'Klik lagi: Default Visual!',
+        '↺ Default Visual',
+        'Konfirmasi: klik lagi dalam 4 dtk untuk reset pengaturan tampilan.',
+        () => {
+          const visualKeys = [
+            'dim', 'fontScale', 'motionMode', 'motionDuration',
+            'fxMode', 'fxStrength', 'fxSpeed', 'fxScale', 'fxLayer',
+            'showGlow', 'liteMode', 'boxStyle', 'cardPos',
+            'showClock', 'showHijri', 'tz', 'safeTop', 'safeBottom', 'safeRight', 'bgData'
+          ];
+          visualKeys.forEach(k => { state[k] = DEFAULT_STATE[k]; });
+          resizeCanvas();
+          applyVisuals();
+          syncInputs(false);
+          if (save()) {
+            setStatus('bgStatusOut', 'Kembali menggunakan bg.jpg lokal.', 'ok');
+            setStatus('visualResetStatus', 'Tampilan dikembalikan ke pengaturan awal.', 'ok');
+          }
+        }
+      );
+    });
+
+    function toggleGuide() {
+      showGuide = !showGuide;
+      el('stage').classList.toggle('show-guide', showGuide);
+      el('guideToggleIn').checked = showGuide;
+      el('guideQuickBtn').classList.toggle('active-toggle', showGuide);
+    }
+    el('guideToggleIn').addEventListener('change', toggleGuide);
+    el('guideQuickBtn').addEventListener('click', toggleGuide);
+
+    // Header / Footer / Slides
+    el('autoGreetIn').addEventListener('change', () => { state.autoGreet = el('autoGreetIn').checked; applyVisuals(); save(); });
+    el('pillIn').addEventListener('input', () => { state.pill = el('pillIn').value; applyVisuals(); save(); });
+    el('titleIn').addEventListener('input', () => { state.title = el('titleIn').value; applyVisuals(); save(); });
+    el('leadIn').addEventListener('input', () => { state.lead = el('leadIn').value; applyVisuals(); save(); });
+    el('footerLinesIn').addEventListener('input', () => {
+      const lines = el('footerLinesIn').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 10);
+      if (lines.length) {
+        state.footerLines = lines;
+        footerIdx = footerIdx % lines.length;
+        el('footerOut').textContent = state.footerLines[footerIdx];
+        checkEditorWarnings();
+        save();
+      } else {
+        setStatus('headerPolicyWarn', 'Footer tidak boleh kosong — saat keluar kolom akan dikembalikan ke default.', 'warn');
+      }
+    });
+    el('footerLinesIn').addEventListener('blur', () => {
+      const lines = el('footerLinesIn').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 10);
+      if (!lines.length) {
+        state.footerLines = [...DEFAULT_STATE.footerLines];
+        footerIdx = 0;
+        el('footerLinesIn').value = state.footerLines.join('\n');
+        el('footerOut').textContent = state.footerLines[0];
+        checkEditorWarnings();
+        save();
+        setStatus('headerPolicyWarn', 'Footer dikembalikan ke kalimat bawaan.', 'ok');
+      }
+    });
+
+    el('intervalIn').addEventListener('change', () => {
+      state.interval = clampNum(el('intervalIn').value, 12000, 60000, 25000);
+      startTimers();
+      save();
+    });
+
+    function saveCurrentSlideFromInputs() {
+      clampSlideIndices();
+      const cur = state.slides[editIdx];
+      cur.title = el('slideTitleIn').value.slice(0, 60);
+      cur.arabic = el('slideArabicIn').value.slice(0, 140);
+      const rawLines = el('slideItemsIn').value.split('\n').map(s => s.trim()).filter(Boolean);
+      updateSlideItemsCounter(el('slideItemsIn').value);
+      cur.items = rawLines.slice(0, 8).map(s => s.slice(0, 120));
+      renderSlideList();
+      if (editIdx === liveIdx && !viewerOverride) renderCard(false);
+      checkEditorWarnings();
+      save();
+    }
+    el('slideTitleIn').addEventListener('input', saveCurrentSlideFromInputs);
+    el('slideArabicIn').addEventListener('input', saveCurrentSlideFromInputs);
+    el('slideItemsIn').addEventListener('input', saveCurrentSlideFromInputs);
+    el('slideTitleIn').addEventListener('blur', () => flushSlideDefaults(editIdx));
+    el('slideArabicIn').addEventListener('blur', () => flushSlideDefaults(editIdx));
+    el('slideItemsIn').addEventListener('blur', () => flushSlideDefaults(editIdx));
+
+    el('showEditedSlideBtn').addEventListener('click', () => {
+      flushSlideDefaults(editIdx);
+      stopSpotlight();
+      viewerOverride = null;
+      liveIdx = editIdx;
+      renderCard(true);
+      renderSlideList();
+      startTimers();
+      setStatus('slideActionStatus', `Slide #${liveIdx + 1} sedang ditayangkan.`, 'ok');
+    });
+
+    el('addSlideBtn').addEventListener('click', () => {
+      if (state.slides.length >= 30) { setStatus('slideActionStatus', 'Maksimal 30 slide.', 'warn'); return; }
+      disarmConfirm('delSlide', el('delSlideBtn'), 'Hapus');
+      flushSlideDefaults(editIdx);
+      state.slides.push({ title: 'Doa Tambahan', arabic: '', items: ['• Semoga dimudahkan segala langkah'] });
+      editIdx = state.slides.length - 1;
+      syncSlideEditor();
+      checkEditorWarnings();
+      save();
+      el('slideTitleIn').focus();
+      el('slideTitleIn').select();
+      setStatus('slideActionStatus', 'Slide baru siap diedit. Klik "Tayangkan Slide Ini" bila selesai.', 'ok');
+    });
+
+    el('dupSlideBtn').addEventListener('click', () => {
+      if (state.slides.length >= 30) { setStatus('slideActionStatus', 'Maksimal 30 slide.', 'warn'); return; }
+      disarmConfirm('delSlide', el('delSlideBtn'), 'Hapus');
+      flushSlideDefaults(editIdx);
+      const cur = state.slides[editIdx];
+      const base = (cur.title || 'Slide Doa').trim().slice(0, 50);
+      const copyTitle = (base + ' (Salinan)').slice(0, 60);
+      const insertAt = editIdx + 1;
+      state.slides.splice(insertAt, 0, {
+        title: copyTitle,
+        arabic: cur.arabic || '',
+        items: [...cur.items]
+      });
+      if (insertAt <= liveIdx) liveIdx += 1;
+      editIdx = insertAt;
+      syncSlideEditor();
+      checkEditorWarnings();
+      save();
+      el('slideTitleIn').focus();
+      el('slideTitleIn').select();
+      setStatus('slideActionStatus', `Slide diduplikasi ke posisi #${editIdx + 1}.`, 'ok');
+    });
+
+    el('moveUpBtn').addEventListener('click', () => {
+      if (editIdx <= 0) return;
+      disarmConfirm('delSlide', el('delSlideBtn'), 'Hapus');
+      flushSlideDefaults(editIdx);
+      const a = editIdx - 1, b = editIdx;
+      [state.slides[a], state.slides[b]] = [state.slides[b], state.slides[a]];
+      if (liveIdx === a) liveIdx = b;
+      else if (liveIdx === b) liveIdx = a;
+      editIdx = a;
+      renderSlideList();
+      if (!viewerOverride) renderCard(false);
+      save();
+      setStatus('slideActionStatus', `Slide dipindah ke posisi #${editIdx + 1}.`, 'ok');
+    });
+
+    el('moveDownBtn').addEventListener('click', () => {
+      if (editIdx >= state.slides.length - 1) return;
+      disarmConfirm('delSlide', el('delSlideBtn'), 'Hapus');
+      flushSlideDefaults(editIdx);
+      const a = editIdx, b = editIdx + 1;
+      [state.slides[a], state.slides[b]] = [state.slides[b], state.slides[a]];
+      if (liveIdx === a) liveIdx = b;
+      else if (liveIdx === b) liveIdx = a;
+      editIdx = b;
+      renderSlideList();
+      if (!viewerOverride) renderCard(false);
+      save();
+      setStatus('slideActionStatus', `Slide dipindah ke posisi #${editIdx + 1}.`, 'ok');
+    });
+
+    el('delSlideBtn').addEventListener('click', () => {
+      if (state.slides.length <= 1) {
+        setStatus('slideActionStatus', 'Minimal harus tersisa 1 slide.', 'warn');
+        return;
+      }
+      armConfirm(
+        'delSlide',
+        el('delSlideBtn'),
+        'slideActionStatus',
+        'Klik lagi: Hapus',
+        'Hapus',
+        `Konfirmasi: klik "Hapus" sekali lagi untuk menghapus Slide #${editIdx + 1}.`,
+        () => {
+          flushSlideDefaults(editIdx);
+          const delIdx = editIdx;
+          const removed = state.slides[delIdx];
+          undoSlide = {
+            index: delIdx,
+            slide: { title: removed.title, arabic: removed.arabic || '', items: [...removed.items] }
+          };
+          const deletedWasLive = delIdx === liveIdx;
+          state.slides.splice(delIdx, 1);
+          if (delIdx < liveIdx) liveIdx -= 1;
+          clampSlideIndices();
+          editIdx = Math.min(delIdx, state.slides.length - 1);
+          syncSlideEditor();
+          if (deletedWasLive && !viewerOverride) {
+            renderCard(true);
+            startTimers();
+          }
+          checkEditorWarnings();
+          save();
+          setStatus('slideActionStatus', `Slide #${delIdx + 1} dihapus. Gunakan "↺ Batal Hapus" jika perlu.`, 'warn');
+        }
+      );
+    });
+
+    el('undoDelSlideBtn').addEventListener('click', () => {
+      if (!undoSlide) return;
+      if (state.slides.length >= 30) {
+        setStatus('slideActionStatus', 'Maksimal 30 slide; tidak bisa membatalkan hapus.', 'warn');
+        return;
+      }
+      disarmConfirm('delSlide', el('delSlideBtn'), 'Hapus');
+      const restoreAt = Math.min(Math.max(0, undoSlide.index), state.slides.length);
+      state.slides.splice(restoreAt, 0, undoSlide.slide);
+      if (restoreAt <= liveIdx) liveIdx += 1;
+      editIdx = restoreAt;
+      undoSlide = null;
+      syncSlideEditor();
+      checkEditorWarnings();
+      save();
+      setStatus('slideActionStatus', `Slide #${restoreAt + 1} berhasil dikembalikan.`, 'ok');
+    });
+
+    el('resetSlidesBtn').addEventListener('click', () => {
+      armConfirm(
+        'resetSlides',
+        el('resetSlidesBtn'),
+        'slidesResetStatus',
+        'Klik lagi: Pulihkan!',
+        '↺ Pulihkan Doa Bawaan',
+        'Konfirmasi: klik lagi dalam 4 dtk untuk memulihkan teks & slide doa bawaan.',
+        () => {
+          state.pill = DEFAULT_STATE.pill;
+          state.autoGreet = DEFAULT_STATE.autoGreet;
+          state.title = DEFAULT_STATE.title;
+          state.lead = DEFAULT_STATE.lead;
+          state.footerLines = [...DEFAULT_STATE.footerLines];
+          state.interval = DEFAULT_STATE.interval;
+          state.slides = DEFAULT_STATE.slides.map(s => ({ title: s.title, arabic: s.arabic || '', items: [...s.items] }));
+          liveIdx = 0; editIdx = 0; footerIdx = 0; undoSlide = null;
+          stopSpotlight(); viewerOverride = null;
+          applyVisuals(); syncInputs(false); renderCard(false); startTimers();
+          if (save()) {
+            setStatus('slidesResetStatus', 'Teks & slide doa dikembalikan ke bawaan.', 'ok');
+            setStatus('slideActionStatus', '');
+          }
+        }
+      );
+    });
+
+    // Audio & Filter Test
+    el('audioFile').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      if (audioBlobUrl) URL.revokeObjectURL(audioBlobUrl);
+      if (audioEl) { audioEl.pause(); audioEl.src = ''; }
+      if (audioSourceNode) { try { audioSourceNode.disconnect(); } catch (_) {} audioSourceNode = null; }
+      audioBlobUrl = URL.createObjectURL(f);
+      audioEl = new Audio(audioBlobUrl);
+      audioEl.loop = el('audioLoopIn').checked;
+      audioEl.volume = clampNum(el('audioVolIn').value, 0, 1, 0.5);
+      audioEl.addEventListener('ended', () => {
+        if (!audioEl || !audioEl.loop) {
+          el('audioPlayBtn').textContent = 'Putar';
+          setStatus('audioStatusOut', 'Audio lokal selesai diputar.');
+        }
+      });
+      audioEl.addEventListener('error', () => {
+        el('audioPlayBtn').textContent = 'Putar';
+        setStatus('audioStatusOut', 'File audio tidak dapat diputar atau format tidak didukung.', 'err');
+      });
+      el('audioNameOut').textContent = `File: ${f.name}`;
+      el('audioPlayBtn').disabled = false;
+      el('audioStopBtn').disabled = false;
+      audioEl.play().then(() => {
+        el('audioPlayBtn').textContent = 'Jeda';
+        setStatus('audioStatusOut', 'Audio lokal sedang diputar.', 'ok');
+        if (el('eqModeIn').value === 'audio') applyEqMode();
+      }).catch(() => {
+        el('audioPlayBtn').textContent = 'Putar';
+        setStatus('audioStatusOut', 'Klik "Putar" untuk memulai audio.');
+      });
+    });
+
+    el('audioPlayBtn').addEventListener('click', () => {
+      if (!audioEl) return;
+      if (audioEl.paused) {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        audioEl.play().then(() => {
+          el('audioPlayBtn').textContent = 'Jeda';
+          if (el('eqModeIn').value === 'audio' && !audioSourceNode) applyEqMode();
+        }).catch(() => setStatus('audioStatusOut', 'Audio gagal diputar.', 'err'));
+      } else {
+        audioEl.pause();
+        el('audioPlayBtn').textContent = 'Putar';
+      }
+    });
+
+    el('audioStopBtn').addEventListener('click', () => {
+      if (!audioEl) return;
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      el('audioPlayBtn').textContent = 'Putar';
+    });
+
+    el('audioLoopIn').addEventListener('change', () => { if (audioEl) audioEl.loop = el('audioLoopIn').checked; });
+    el('audioVolIn').addEventListener('input', () => { if (audioEl) audioEl.volume = clampNum(el('audioVolIn').value, 0, 1, 0.5); });
+
+    el('rainSynthIn').addEventListener('change', () => {
+      if (el('rainSynthIn').checked) {
+        startRainSynth();
+        setStatus('audioStatusOut', 'Suara gerimis sintetis aktif.', 'ok');
+      } else {
+        stopRainSynth();
+        setStatus('audioStatusOut', '');
+      }
+    });
+    el('rainVolIn').addEventListener('input', () => {
+      if (rainGain) rainGain.gain.value = clampNum(el('rainVolIn').value, 0, 0.6, 0.18);
+    });
+    el('eqModeIn').addEventListener('change', applyEqMode);
+
+    el('extraBlockIn').addEventListener('input', () => {
+      state.extraBlock = el('extraBlockIn').value;
+      checkEditorWarnings();
+      save();
+    });
+
+    el('testFilterBtn').addEventListener('click', () => {
+      const sample = el('testFilterIn').value;
+      if (!sample.trim()) { setStatus('testFilterOut', 'Masukkan contoh teks untuk diuji.', 'warn'); return; }
+      const res = checkTextSafety(sample, 200);
+      if (res.ok) setStatus('testFilterOut', 'AMAN — Lolos semua filter.', 'ok');
+      else setStatus('testFilterOut', res.reason, 'err');
+    });
+    el('testFilterIn').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); el('testFilterBtn').click(); }
+    });
+
+    // Export / Import / Live URL / Reset Pabrik 2-klik
+    el('exportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `live_tenang_preset_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('safeTabStatus', 'Preset JSON diekspor.', 'ok');
+    });
+
+    el('importJson').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(String(r.result || ''));
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            setStatus('safeTabStatus', 'Impor ditolak: file JSON harus berupa objek preset.', 'err');
+            return;
+          }
+          const candidate = sanitizeState(parsed);
+          const scanObj = {
+            pill: candidate.pill,
+            title: candidate.title,
+            lead: candidate.lead,
+            footerLines: candidate.footerLines,
+            slides: candidate.slides,
+            quickPresets: candidate.quickPresets
+          };
+          const safety = scanObjectSafety(scanObj);
+          if (!safety.ok) {
+            setStatus('safeTabStatus', 'Impor ditolak: ' + safety.reason, 'err');
+            return;
+          }
+          const bgRejected = Boolean(parsed.bgData) && !candidate.bgData;
+          state = candidate;
+          liveIdx = 0; editIdx = 0; editPresetIdx = 0; footerIdx = 0; undoSlide = null;
+          stopSpotlight(); viewerOverride = null;
+          resizeCanvas(); applyVisuals(); syncInputs(false); renderCard(false); startTimers();
+          const saved = save();
+          if (!saved) {
+            setStatus('safeTabStatus', 'Preset dimuat sementara, tetapi gagal disimpan (kapasitas browser penuh).', 'warn');
+          } else if (bgRejected) {
+            setStatus('safeTabStatus', 'Preset dimuat, tetapi gambar latar kustom diabaikan (format tidak valid/terlalu besar).', 'warn');
+          } else {
+            setStatus('safeTabStatus', 'Preset aman berhasil dimuat dan disimpan.', 'ok');
+          }
+        } catch (_) {
+          setStatus('safeTabStatus', 'File JSON rusak atau tidak valid.', 'err');
+        }
+      };
+      r.onerror = () => setStatus('safeTabStatus', 'Gagal membaca file JSON.', 'err');
+      r.readAsText(f);
+    });
+
+    function copyTextFallback(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    el('copyLiveUrlBtn').addEventListener('click', () => {
+      const liveUrl = location.href.split('#')[0].split('?')[0];
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(liveUrl).then(() => {
+          setStatus('safeTabStatus', 'Link live bersih disalin ke clipboard.', 'ok');
+        }).catch(() => {
+          if (copyTextFallback(liveUrl)) setStatus('safeTabStatus', 'Link live bersih disalin ke clipboard.', 'ok');
+          else setStatus('safeTabStatus', 'Salin manual: ' + liveUrl, 'warn');
+        });
+      } else if (copyTextFallback(liveUrl)) {
+        setStatus('safeTabStatus', 'Link live bersih disalin ke clipboard.', 'ok');
+      } else {
+        setStatus('safeTabStatus', 'Salin manual: ' + liveUrl, 'warn');
+      }
+    });
+
+    function runFactoryReset(statusTargetId) {
+      try {
+        LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
+      } catch (_) {}
+      state = sanitizeState(DEFAULT_STATE);
+      liveIdx = 0; editIdx = 0; editPresetIdx = 0; footerIdx = 0;
+      queue = []; viewerOverride = null; undoSlide = null;
+      stopSpotlight(); renderQueue();
+      resizeCanvas(); applyVisuals(); syncInputs(false); renderCard(false); startTimers();
+      disarmConfirm('delSlide', el('delSlideBtn'), 'Hapus');
+      disarmConfirm('resetPresets', el('resetAllPresetsBtn'), '↺ Reset 5 Preset');
+      disarmConfirm('resetVisual', el('resetVisualBtn'), '↺ Default Visual');
+      disarmConfirm('resetSlides', el('resetSlidesBtn'), '↺ Pulihkan Doa Bawaan');
+      disarmConfirm('resetAllSafe', el('resetAllBtn'), 'Reset Semua Pengaturan');
+      disarmConfirm('resetAllSlides', el('resetAllFromSlidesBtn'), '↺ Pengaturan Semula');
+      setStatus('slideActionStatus', '');
+      setStatus('presetStatusOut', '');
+      setStatus('visualResetStatus', '');
+      setStatus('slidesResetStatus', '');
+      setStatus('bgStatusOut', 'Default aktif: bg.jpg lokal.', 'ok');
+      if (save()) {
+        setStatus(statusTargetId, 'Semua pengaturan dikembalikan ke default (v10).', 'ok');
+      } else {
+        setStatus(statusTargetId, 'Reset selesai di layar, tetapi gagal menulis ke penyimpanan browser.', 'warn');
+      }
+    }
+
+    el('resetAllBtn').addEventListener('click', () => {
+      armConfirm(
+        'resetAllSafe',
+        el('resetAllBtn'),
+        'safeTabStatus',
+        'Klik lagi untuk Reset!',
+        'Reset Semua Pengaturan',
+        'Konfirmasi: klik tombol merah sekali lagi dalam 4 dtk.',
+        () => runFactoryReset('safeTabStatus')
+      );
+    });
+
+    el('resetAllFromSlidesBtn').addEventListener('click', () => {
+      armConfirm(
+        'resetAllSlides',
+        el('resetAllFromSlidesBtn'),
+        'slidesResetStatus',
+        'Klik lagi: Reset Semua!',
+        '↺ Pengaturan Semula',
+        'Konfirmasi: klik lagi dalam 4 dtk untuk mereset seluruh aplikasi.',
+        () => runFactoryReset('slidesResetStatus')
+      );
+    });
+
+    // Navigasi Fab & Drawer
+    el('prevBtn').addEventListener('click', () => {
+      stopSpotlight(); viewerOverride = null;
+      liveIdx = (liveIdx - 1 + state.slides.length) % state.slides.length;
+      renderCard(true); renderSlideList(); startTimers();
+    });
+    el('nextBtn').addEventListener('click', () => {
+      stopSpotlight(); viewerOverride = null;
+      liveIdx = (liveIdx + 1) % state.slides.length;
+      renderCard(true); renderSlideList(); startTimers();
+    });
+    el('pauseBtn').addEventListener('click', togglePause);
+    el('toggleDrawer').addEventListener('click', () => el('drawer').classList.toggle('hidden'));
+    el('closeDrawer').addEventListener('click', () => el('drawer').classList.add('hidden'));
+    el('goLiveNowBtn').addEventListener('click', hideForLive);
+    el('hideAllBtn').addEventListener('click', hideForLive);
+
+    // Pintasan Keyboard (Studio Aman v5)
+    function notifyIfPanelVisible(msg, isError = false) {
+      if (!el('fab').classList.contains('hidden')) {
+        notify(msg, isError);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const ae = document.activeElement;
+      const tag = (ae?.tagName || '').toUpperCase();
+      const inputType = tag === 'INPUT' ? (ae.type || '').toLowerCase() : '';
+      const inTextField =
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(ae?.isContentEditable) ||
+        (tag === 'INPUT' && !['button', 'checkbox', 'radio', 'range', 'file', 'color', 'submit', 'reset'].includes(inputType));
+
+      // Esc: tutup panel dulu; jika panel sudah tertutup, akhiri sorotan & kembali ke slide
+      if (e.key === 'Escape') {
+        if (!el('drawer').classList.contains('hidden')) {
+          el('drawer').classList.add('hidden');
+        } else if (viewerOverride) {
+          el('clearViewerBtn').click();
+          notifyIfPanelVisible('Sorotan ditutup — kembali ke slide.');
+        }
+        return;
+      }
+
+      if (inTextField) return;
+      if (e.ctrlKey || e.metaKey) return;
+
+      // Alt+1..5: Sorotan Cepat
+      if (e.altKey && ['1', '2', '3', '4', '5'].includes(e.key)) {
+        if (e.repeat) return;
+        e.preventDefault();
+        const preset = state.quickPresets[Number(e.key) - 1];
+        if (preset) triggerSpotlight(preset.title, `“${preset.text}”`, true);
+        return;
+      }
+      if (e.altKey) return;
+
+      const k = (e.key || '').toLowerCase();
+
+      // Volume boleh ditahan (repeat diizinkan)
+      if (k === '[' || k === ']') {
+        e.preventDefault();
+        const cur = clampNum(el('audioVolIn').value, 0, 1, 0.5);
+        const next = clampNum(Number((cur + (k === ']' ? 0.05 : -0.05)).toFixed(2)), 0, 1, 0.5);
+        el('audioVolIn').value = String(next);
+        el('audioVolIn').dispatchEvent(new Event('input'));
+        const muteNote = (audioEl && audioEl.muted) ? ' (Mute)' : '';
+        setStatus('audioStatusOut', `Volume audio: ${Math.round(next * 100)}%${muteNote}`);
+        notifyIfPanelVisible(`Vol audio ${Math.round(next * 100)}%${muteNote}`);
+        return;
+      }
+
+      if (k === '-' || k === '=' || k === '+') {
+        e.preventDefault();
+        const cur = clampNum(el('rainVolIn').value, 0, 0.6, 0.18);
+        const delta = (k === '-' ? -0.04 : 0.04);
+        const next = clampNum(Number((cur + delta).toFixed(2)), 0, 0.6, 0.18);
+        el('rainVolIn').value = String(next);
+        el('rainVolIn').dispatchEvent(new Event('input'));
+        const pct = Math.round((next / 0.6) * 100);
+        const offNote = el('rainSynthIn').checked ? '' : ' (OFF)';
+        setStatus('audioStatusOut', `Volume gerimis: ${pct}%${offNote}`);
+        notifyIfPanelVisible(`Vol gerimis ${pct}%${offNote}`);
+        return;
+      }
+
+      // Navigasi slide (jangan bentrok saat fokus di slider range)
+      if (e.key === 'ArrowLeft') {
+        if (inputType !== 'range') el('prevBtn').click();
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        if (inputType !== 'range') el('nextBtn').click();
+        return;
+      }
+
+      // Tombol aksi & toggle (cegah pengulangan saat tombol ditahan)
+      if (e.repeat) return;
+
+      if (k === 'h') {
+        toggleLiveMode();
+      } else if (k === ' ') {
+        if (['BUTTON', 'A'].includes(tag) || ['checkbox', 'radio', 'range'].includes(inputType)) return;
+        e.preventDefault();
+        togglePause();
+      } else if (k === 'n') {
+        playNextFromQueue();
+      } else if (k === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      } else if (k === 'p') {
+        if (!audioEl) {
+          setStatus('audioStatusOut', 'Pilih file audio lokal terlebih dahulu.', 'warn');
+          notifyIfPanelVisible('Belum ada file audio lokal.', true);
+          return;
+        }
+        const akanPutar = audioEl.paused;
+        el('audioPlayBtn').click();
+        if (akanPutar && audioEl.muted) {
+          setStatus('audioStatusOut', 'Audio diputar (posisi Mute — tekan M untuk membuka suara).', 'warn');
+          notifyIfPanelVisible('Audio diputar (masih Mute — tekan M).');
+        } else {
+          setStatus('audioStatusOut', akanPutar ? 'Audio lokal diputar.' : 'Audio lokal dijeda.', 'ok');
+          notifyIfPanelVisible(akanPutar ? 'Audio diputar' : 'Audio dijeda');
+        }
+      } else if (k === 's') {
+        if (!audioEl) {
+          setStatus('audioStatusOut', 'Pilih file audio lokal terlebih dahulu.', 'warn');
+          notifyIfPanelVisible('Belum ada file audio lokal.', true);
+          return;
+        }
+        el('audioStopBtn').click();
+        setStatus('audioStatusOut', 'Audio lokal dihentikan.');
+        notifyIfPanelVisible('Audio dihentikan');
+      } else if (k === 'm') {
+        if (!audioEl) {
+          setStatus('audioStatusOut', 'Pilih file audio lokal terlebih dahulu.', 'warn');
+          notifyIfPanelVisible('Belum ada file audio lokal.', true);
+          return;
+        }
+        audioEl.muted = !audioEl.muted;
+        setStatus('audioStatusOut', audioEl.muted ? 'Audio lokal dibisukan (Mute).' : 'Suara audio lokal aktif.', audioEl.muted ? 'warn' : 'ok');
+        notifyIfPanelVisible(audioEl.muted ? 'Audio Mute' : 'Audio Unmute');
+      } else if (k === 'g') {
+        const cb = el('rainSynthIn');
+        cb.checked = !cb.checked;
+        cb.dispatchEvent(new Event('change'));
+        if (!cb.checked) setStatus('audioStatusOut', 'Suara gerimis dimatikan.');
+        notifyIfPanelVisible(cb.checked ? 'Gerimis ON' : 'Gerimis OFF');
+      } else if (k === 'b') {
+        // Mode hening darurat
+        if (audioEl) {
+          if (!audioEl.paused) el('audioPlayBtn').click();
+          audioEl.muted = true;
+        }
+        const cb = el('rainSynthIn');
+        if (cb.checked) {
+          cb.checked = false;
+          cb.dispatchEvent(new Event('change'));
+        }
+        setStatus('audioStatusOut', 'Mode hening darurat aktif (audio & gerimis dimatikan).', 'warn');
+        notifyIfPanelVisible('Hening darurat aktif');
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeCanvas).observe(el('stage'));
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        lastDraw = 0;
+        ensureParticlesRunning();
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      stopEqLoop();
+      stopRainSynth();
+      if (audioBlobUrl) URL.revokeObjectURL(audioBlobUrl);
+    });
+
+    // Inisialisasi awal
+    resizeCanvas();
+    renderQueue();
+    renderLogSummary();
+    applyVisuals();
+    syncInputs(false);
+    renderCard(false);
+    startTimers();
+    setInterval(updateClockAndSession, 1000);
+
+    // Edisi GitHub Pages: langsung Mode Live bersih tanpa perlu ?live=1.
+    // Tekan tombol H di keyboard untuk memunculkan/menyembunyikan kontrol Studio,
+    // atau tambahkan ?panel=1 bila ingin panel langsung terbuka saat memuat halaman.
+    try {
+      const params = new URLSearchParams(location.search);
+      const showPanel =
+        params.get('live') === '0' ||
+        params.get('panel') === '1' ||
+        params.get('edit') === '1' ||
+        params.get('studio') === '1';
+      if (showPanel) {
+        el('fab').classList.remove('hidden');
+      } else {
+        hideForLive();
+      }
+    } catch (_) {
+      hideForLive();
+    }
+  </script>
+</body>
+</html>
