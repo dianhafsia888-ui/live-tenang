@@ -1,0 +1,105 @@
+================================================================
+PANDUAN PAKET LIVE RUANG TENANG & DOA — STUDIO AMAN v5
+================================================================
+
+ISI PAKET (Ekstrak ke satu folder, contoh: C:\LiveDoa\)
+1. live_doa_aman.html   -> Aplikasi studio 100% offline (1 file mandiri)
+2. bg.jpg               -> Latar masjid malam 9:16 (941x1672)
+3. PANDUAN_LIVE.txt     -> Panduan ini
+
+CATATAN: Jangan pisahkan live_doa_aman.html dan bg.jpg ke folder berbeda.
+Penyimpanan lokal browser tetap memakai kunci: live_tenang_studio_v10
+sehingga seluruh slide, preset cepat, latar, dan pengaturan v4 Anda
+langsung terbawa tanpa hilang saat file HTML diganti ke v5.
+
+----------------------------------------------------------------
+PEMBARUAN UTAMA DI v5
+----------------------------------------------------------------
+1. Pintasan Keyboard Lengkap untuk Kontrol Siaran & Audio
+   - P          -> Putar / jeda audio lokal
+   - S          -> Stop audio lokal & kembali ke detik awal
+   - M          -> Mute / unmute audio lokal (posisi volume tetap)
+   - [ / ]      -> Kecilkan / besarkan volume audio lokal (±5%)
+   - G          -> Nyala / mati suara gerimis sintetis
+   - - / = (+)  -> Kecilkan / besarkan volume gerimis (±0,04)
+   - B          -> Mode hening darurat (jeda & mute audio + matikan gerimis)
+   - Esc        -> Tutup panel Studio; jika panel sudah tertutup,
+                   akhiri sorotan doa & kembali ke slide
+
+2. Perlindungan Anti-Tampil & Anti-Salah Pencet Saat Live
+   - Notifikasi toast pintasan otomatis disembunyikan saat Mode Live
+     bersih aktif (?live=1 atau panel disembunyikan dengan H), sehingga
+     penonton tidak melihat teks indikator apa pun.
+   - Pintasan tombol aksi tidak terulang saat ditahan, tidak aktif saat
+     mengetik di kolom teks/editor, dan tombol panah tidak bentrok saat
+     slider range sedang fokus.
+   - Pengingat pintasan singkat ditambahkan langsung pada tombol kontrol
+     audio, tombol "Kembali ke Slide", tab "Aman & Audio", dan checklist.
+
+----------------------------------------------------------------
+FITUR YANG TETAP TERSEDIA DARI v4
+----------------------------------------------------------------
+- Slide tayang vs slide edit dipisah (rotasi otomatis tidak mengganggu
+  ketikan di tab Slide).
+- Editor 5 Sorotan Cepat (Alt+1 s.d. Alt+5) di tab Live & Doa.
+- Perbaikan volume gerimis sintetis hingga 0 (bisu) & status Putar/Jeda
+  otomatis kembali ke "Putar" saat selesai/error.
+- Filter anti-judol (termasuk samaran simbol/huruf), validasi impor JSON,
+  dan tiga tingkat reset aman konfirmasi 2-klik.
+
+----------------------------------------------------------------
+CARA PAKAI DI OBS STUDIO / TIKTOK LIVE STUDIO (1080x1920)
+----------------------------------------------------------------
+1. Ekstrak seluruh isi ZIP ke folder misalnya: C:\LiveDoa\
+   (timpa live_doa_aman.html lama jika meng-upgrade dari v4).
+2. Di OBS Studio (paling ringan untuk laptop RAM 4 GB) atau TikTok LIVE
+   Studio, tambahkan / muat ulang sumber:
+   - Browser Source / Tautan:
+     file:///C:/LiveDoa/live_doa_aman.html?live=1
+     Resolusi: 1080 x 1920 (30 FPS)
+   - Di OBS Studio, klik "Refresh cache of current page" pada properti
+     Browser Source setelah mengganti file ke v5.
+   - Untuk memakai pintasan saat live: klik kanan Browser Source ->
+     pilih "Interact", lalu klik sekali di area kosong jendela Interact
+     agar fokus keyboard masuk (dan izin autoplay audio aktif).
+3. Pastikan file audio lokal dipilih terlebih dahulu bila ingin memakai
+   pintasan P / S / M / [ / ], dan pastikan tidak ada hotkey OBS/Windows
+   yang bentrok dengan huruf P, S, M, G, B, H, N, atau F.
+   *(Setelah menekan B, tekan M lalu P untuk mengaktifkan audio lokal
+   kembali, dan G untuk menyalakan suara gerimis.)*
+
+----------------------------------------------------------------
+TIPS RINGAN UNTUK LAPTOP RAM 4 GB
+----------------------------------------------------------------
+- Buka tab "Tampilan" -> aktifkan "Mode Ringan" bila kipas berbunyi keras
+  atau frame mulai turun saat siaran berjalan.
+- Pilih gerak latar "Halus" dan efek partikel secukupnya agar CPU/GPU
+  tetap stabil selama siaran panjang.
+- Gunakan audio lokal ukuran sedang (MP3) atau suara gerimis sintetis.
+
+----------------------------------------------------------------
+DAFTAR LENGKAP PINTASAN KEYBOARD (v5)
+----------------------------------------------------------------
+H          -> Tampilkan / sembunyikan tombol kontrol (Mode Live Bersih)
+Spasi      -> Jeda / lanjutkan animasi, rotasi slide, & timer doa
+← / →      -> Mundur / maju slide yang tayang (tidak mengganggu edit)
+N          -> Tayangkan doa berikutnya dari antrean penonton
+F          -> Masuk / keluar layar penuh (fullscreen)
+Alt+1..5   -> Tayangkan Sorotan Cepat Slot 1 s.d. 5
+Esc        -> Tutup panel pengaturan / tutup sorotan (kembali ke slide)
+P          -> Putar / jeda audio lokal
+S          -> Stop audio lokal & kembali ke awal
+M          -> Mute / unmute audio lokal
+[ / ]      -> Turunkan / naikkan volume audio lokal (±5%)
+G          -> Nyala / mati suara gerimis sintetis
+- / = (+)  -> Turunkan / naikkan volume gerimis sintetis
+B          -> Mode hening darurat (jeda + mute audio & matikan gerimis)
+
+----------------------------------------------------------------
+CATATAN KEAMANAN & KEPATUHAN
+----------------------------------------------------------------
+- Aplikasi berjalan 100% lokal di perangkat tanpa mengirim data ke server.
+- Filter teks membantu menyaring tautan, nomor WA/HP, istilah judol
+  (termasuk variasi huruf/simbol), dan ajakan gift/klaim medis berisiko.
+- Tetap cek teks secara manual sebelum menayangkan doa penonton di layar.
+================================================================
